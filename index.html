@@ -1,0 +1,1219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>The EM Village</title>
+<meta name="description" content="Walk a snowy village, step into 18 houses to meet the habits of the entrepreneurial mindset, and help Santa get his sleigh into the air.">
+<meta property="og:title" content="The EM Village">
+<meta property="og:description" content="Walk a snowy village, step into 18 houses to meet the habits of the entrepreneurial mindset, and help Santa get his sleigh into the air.">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f6; font-family: "Helvetica Neue", Arial, sans-serif; }
+  canvas { display: block; position: fixed; inset: 0; touch-action: none; }
+  /* miniature look: soft blur at the top and bottom of the view, sharp in the middle */
+  .blur { position: fixed; left: 0; right: 0; pointer-events: none; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+  .blur.top { top: 0; height: 30%; -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
+  .blur.bot { bottom: 0; height: 26%; -webkit-mask-image: linear-gradient(transparent, #000); mask-image: linear-gradient(transparent, #000); }
+  .tag { position: fixed; left: 12px; top: 10px; font-family: Georgia, serif; font-style: italic; font-size: 20px; color: #1f3a6e; text-shadow: 0 0 8px #fff, 0 1px 0 #fff; }
+  .zoom { position: fixed; right: 12px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .zoom button { width: 44px; height: 44px; border-radius: 12px; border: 2px solid #1f3a6e; background: rgba(255,255,255,.9); color: #1f3a6e; font-size: 24px; font-weight: 700; line-height: 1; cursor: pointer; }
+  .zoom button:active { background: #dfe9f6; }
+  .music { position: fixed; right: 12px; top: 10px; border: 2px solid #1f3a6e; background: rgba(255,255,255,.9); color: #1f3a6e; border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .gfx { top: 50px; font-weight: 600; }
+  .keys { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(255,255,255,.85); border: 2px solid #1f3a6e; color: #1f3a6e;
+    border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  #clues { position: fixed; left: 12px; bottom: 14px; z-index: 4; max-width: 290px; background: rgba(255,255,255,.93); border: 2px solid #1f3a6e; border-radius: 12px; padding: 8px 12px 9px; color: #1f3a6e; font-size: 13px; line-height: 1.35; }
+  #clues b { display: block; font-family: Georgia, serif; font-size: 15px; } #clues ol { margin: 3px 0 0; padding-left: 18px; } #clues.found { background: #fff6d8; border-color: #d39a34; }
+  #map { position: fixed; right: 12px; top: 92px; z-index: 4; padding: 0; border: 2px solid #1f3a6e; border-radius: 12px; overflow: hidden; background: #eef3fb; cursor: pointer; line-height: 0; box-shadow: 0 3px 0 rgba(31,58,110,.2); }
+  #bigmap { position: fixed; inset: 0; z-index: 20; background: rgba(20,30,60,.45); display: grid; place-items: center; cursor: pointer; } #bigmap[hidden] { display: none; }
+  #bigmap .sheet { background: #fff; border: 3px solid #1f3a6e; border-radius: 16px; padding: 10px 12px 8px; text-align: center; color: #1f3a6e; font-size: 13px; } #bigmap b { display: block; font-family: Georgia, serif; font-style: italic; font-size: 19px; margin-bottom: 6px; }
+  #map canvas, #bigmap canvas { position: static; inset: auto; touch-action: auto; }
+  #bigmap canvas { border-radius: 10px; display: block; } #bigmap .key { margin-top: 7px; font-weight: 600; } #bigmap .key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: -1px; } #bigmap .key i.you { background: #1f3a6e; border-radius: 50%; } #bigmap .key span { margin-left: 14px; font-weight: 400; color: #5b6b8c; }
+  #looks { position: fixed; left: 12px; top: 120px; z-index: 4; display: flex; align-items: center; gap: 7px; color: #1f3a6e; font-size: 12px; font-weight: 700; text-shadow: 0 0 6px #fff; }
+  #looks button { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #1f3a6e; padding: 0; cursor: pointer; } #looks button[aria-pressed="true"] { outline: 3px solid #d39a34; outline-offset: 2px; }
+  body.inside #map, body.inside #looks { display: none; }
+  body.plain #visit { display: none; }
+  #stamps { position: fixed; left: 12px; top: 166px; z-index: 4; border: 2px solid #1f3a6e; background: rgba(255,255,255,.92); color: #1f3a6e; border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer; } body.inside #stamps { display: none; }
+  #book { position: fixed; inset: 0; z-index: 20; background: rgba(20,30,60,.45); display: grid; place-items: center; cursor: pointer; } #book[hidden] { display: none; }
+  #book .sheet { background: #fffaf0; border: 3px solid #1f3a6e; border-radius: 16px; padding: 14px 18px 10px; color: #1f3a6e; width: min(760px, calc(100vw - 30px)); max-height: calc(100vh - 40px); overflow: auto; font-size: 13px; }
+  #book h2 { font-family: Georgia, serif; font-style: italic; font-size: 21px; margin: 0 0 4px; text-align: center; } #book h3 { font-size: 13px; margin: 10px 0 6px; text-transform: uppercase; letter-spacing: .06em; }
+  #book .row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } #book .st { border: 2px dashed #b7c5df; border-radius: 12px; padding: 8px 4px; text-align: center; color: #8a97b3; font-size: 11.5px; line-height: 1.25; min-height: 58px; }
+  #book .st b { display: block; font-size: 20px; line-height: 1; margin-bottom: 4px; } #book .st.got { border-style: solid; color: #1f3a6e; background: #fff; font-weight: 700; box-shadow: 0 2px 0 rgba(31,58,110,.15); }
+  #book .chips { display: flex; flex-wrap: wrap; gap: 6px; } #book .chips span { border: 2px dashed #b7c5df; border-radius: 999px; padding: 4px 10px; color: #8a97b3; } #book .chips span.got { border: 2px solid #2f6a6a; color: #1f3a6e; background: #e6f3ef; font-weight: 700; }
+  #book p { text-align: center; margin: 10px 0 0; color: #5b6b8c; }
+  #theend { position: fixed; inset: 0; z-index: 30; background: rgba(12,20,48,.72); display: grid; place-items: center; } #theend[hidden] { display: none; }
+  #theend .sheet { background: #fffaf0; border: 3px solid #1f3a6e; border-radius: 18px; padding: 14px 16px 16px; width: min(760px, calc(100vw - 30px)); text-align: center; color: #1f3a6e; }
+  #theend canvas { position: static; inset: auto; width: 100%; height: auto; border-radius: 12px; display: block; } #theend h2 { font-family: Georgia, serif; font-style: italic; font-size: 24px; margin: 12px 0 6px; } #theend p { margin: 0 0 14px; font-size: 16px; line-height: 1.4; }
+  #theend button { font: 700 15px "Helvetica Neue", Arial, sans-serif; border-radius: 999px; padding: 10px 22px; margin: 0 5px; cursor: pointer; border: 2px solid #1f3a6e; background: #fff; color: #1f3a6e; } #theend #endagain { background: #1f3a6e; color: #fff; }
+  #film { position: fixed; left: 16px; top: 52px; z-index: 6; background: #1f3a6e; color: #fff; border: 0; border-radius: 999px; padding: 10px 18px; font: 700 15px "Helvetica Neue", Arial, sans-serif; cursor: pointer; box-shadow: 0 4px 0 #0f2147; } #film[hidden] { display: none; }
+  #tryit { position: fixed; left: 16px; top: 100px; z-index: 6; background: #fff; color: #1f3a6e; border: 2px solid #1f3a6e; border-radius: 999px; padding: 9px 18px; font: 700 15px "Helvetica Neue", Arial, sans-serif; cursor: pointer; } #tryit[hidden] { display: none; }
+  #clues .bar { height: 9px; background: #eadfbe; border-radius: 5px; overflow: hidden; margin: 6px 0 4px; } #clues .bar i { display: block; height: 100%; background: #d39a34; border-radius: 5px; transition: width .6s; } #clues small { display: block; color: #5b6b8c; font-size: 12px; }
+  body.inside #clues { display: none; } @media (max-width: 700px) { #clues { bottom: 64px; max-width: 200px; font-size: 12px; } }
+</style>
+<link rel="stylesheet" href="visit3d.css?v=11">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div class="blur top"></div><div class="blur bot"></div>
+<div class="tag">The EM Village · Christmas</div>
+<div class="keys">Arrow keys or tap to walk · scroll or pinch to zoom</div>
+<div id="pack" hidden><span>Pack</span><span class="slot" data-id="experimentation"></span><span class="slot" data-id="systems"></span><span class="slot" data-id="resourcefulness"></span><span id="finds" hidden></span></div>
+<div id="carrying" hidden></div>
+<button id="again" hidden>Start over</button>
+<button id="act" hidden></button>
+<div id="talk" hidden><div class="who"></div><div class="text"></div><div class="choice" hidden><button id="tin">Come inside</button><button id="tno">Not now</button></div><div class="next">tap or press Enter</div></div>
+<div id="hail" hidden></div>
+<div id="clues"></div>
+<div id="looks"><span>Traveler</span></div>
+<button id="film" hidden></button>
+<button id="tryit" hidden></button>
+<button id="stamps">Stamps 0 / 18</button>
+<div id="book" hidden><div class="sheet"></div></div>
+<div id="theend" hidden><div class="sheet"><canvas width="900" height="360"></canvas><h2></h2><p></p><button id="endagain"></button><button id="endstay"></button></div></div>
+<aside id="visit" hidden aria-label="Inside the building"></aside>
+<div id="toast"></div>
+<div id="fade"></div>
+<button id="music" class="music" aria-pressed="false">♪ Music off</button>
+<button id="gfx" class="music gfx" title="How much work the picture asks of your computer">Picture: full</button>
+<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { HABITS, FINDS, FINDS_ALL, ERRANDS, ERRANDS_ALL, HUNT } from './js/content.js?v=21';
+import { buildWorkshopRoom } from './js/room3d.js?v=16';
+import { buildMillRoom } from './js/room_mill.js?v=16';
+import { buildForgeRoom } from './js/room_forge.js?v=16';
+import { waterWheel } from './js/roomkit.js?v=9';
+import { openVisit3D, ICONS } from './js/visit3d.js?v=16';
+import { SITES, openGround, FIELDS, TOUR } from './js/village.js?v=8';
+import { buildFields } from './js/fields.js?v=10';
+import { buildLife } from './js/life.js?v=8';
+import { makeMap } from './js/minimap.js?v=9';
+import { FILMS, FILM_SIZE } from './js/films.js?v=3';
+import { buildPlainRoom } from './js/room_plain.js?v=2';
+import { META } from './js/meta.js?v=2';
+import { buildLandscape } from './js/landscape.js?v=9';
+import { newHunt, enter as huntEnter, finish as huntFinish } from './js/hunt.js?v=2';
+
+// ---------- palette, taken from the poster ----------
+const C = { snow: 0xeef3fb, path: 0xa3b7da, wall: 0xf1f5fc, stone: 0x93a8cc, stoneDark: 0x6f87b3, roof: 0xdc4a2c, roofDark: 0xb5391f,
+  gold: 0xd39a34, wood: 0xa9743a, woodDark: 0x7a5127, glass: 0x8fc3ee, warm: 0xffd36a, ink: 0x2a3550,
+  coat: 0x5b6f8f, hat: 0x6b4a2b, skin: 0xf0c9a0, pack: 0xc8923a, wren: 0xb8402f, wrenHat: 0x3f5d8f,
+  odo: 0xe9dcc0, odoHat: 0x3f6aa8, tam: 0xd8742a, tamHat: 0x39435a };
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, envMapIntensity: 0.3, ...o });
+const M = {}; Object.keys(C).forEach(k => M[k] = mat(C[k]));
+M.glow = mat(C.warm, { emissive: C.warm, emissiveIntensity: 1.4 });
+M.glassy = mat(C.glass, { roughness: 0.15, transparent: true, opacity: 0.75 });
+function grain(size, lo, hi, blobs) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'), d = x.createImageData(size, size);
+  for (let i = 0; i < d.data.length; i += 4) { const v = lo + Math.random() * (hi - lo); d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  x.putImageData(d, 0, 0);
+  for (let i = 0; i < blobs; i++) { const g = Math.random() * 255; x.fillStyle = `rgba(${g},${g},${g},.18)`; x.beginPath(); x.arc(Math.random() * size, Math.random() * size, 4 + Math.random() * 18, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const snowBump = grain(256, 90, 170, 160); snowBump.repeat.set(46, 46);
+const packBump = grain(128, 40, 220, 60);
+M.white = mat(0xf6f9ff, { roughness: 0.62 });
+M.snow = mat(C.snow, { roughness: 0.66, bumpMap: snowBump, bumpScale: 0.9 });
+M.path = mat(C.path, { roughness: 0.9, bumpMap: packBump, bumpScale: 1.6 });
+M.bark = mat(0x6b7fa6, { roughness: 0.95 });
+M.trunk = mat(0x6b4a2b, { roughness: 0.95 });
+M.spruce = mat(0x3f6480, { roughness: 0.9 }); M.spruceDark = mat(0x33546f, { roughness: 0.9 });
+M.pine = mat(0x2f5b47, { roughness: 0.9 }); M.pineDark = mat(0x24483a, { roughness: 0.9 });
+M.red = mat(0xc62f2a, { roughness: 0.55 }); M.green = mat(0x2f6a45, { roughness: 0.8 }); M.cream = mat(0xe8dcc0, { roughness: 0.8 });
+M.fur = mat(0x8a5a36, { roughness: 0.95 }); M.furLight = mat(0xb98a5c, { roughness: 0.95 }); M.hoof = mat(0x2e2620, { roughness: 0.7 });
+M.goldShiny = mat(0xe2b23c, { roughness: 0.3, metalness: 0.7, envMapIntensity: 1 }); M.carrot = mat(0xe8822a);
+// fairy lights: four colors that twinkle out of step with each other
+const BULBS = [0xff4a3a, 0x3fd06a, 0xffc93a, 0x4aa0ff].map(c => mat(c, { emissive: c, emissiveIntensity: 3, roughness: 0.4 }));
+// RULE: the camera looks north, so nothing tall may stand south of a main building inside its width,
+// or it hides the building. Every tree is checked against these strips when it is placed.
+const KEEP_CLEAR = [];                                  // { x0, x1, z0, z1 } : the strip in front of a building
+const viewCheck = (what, x, z, r) => KEEP_CLEAR.forEach(k => { if (x + r > k.x0 && x - r < k.x1 && z > k.z0 && z < k.z1) console.warn(`${what} at ${x.toFixed(1)}, ${z.toFixed(1)} stands in front of a main building; move it to the side`); });
+const treeOK = (x, z, r) => !KEEP_CLEAR.some(k => x + r > k.x0 && x - r < k.x1 && z > k.z0 && z < k.z1) && openGround(x, z, r);
+const OBST = [];                                        // round things the traveler cannot walk through
+M.rock = mat(0x8296ba, { roughness: 0.95, flatShading: true });
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xdbe6f5); scene.fog = new THREE.Fog(0xdbe6f5, 40, 72);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(26, 1, 0.5, 120);
+
+const hemi = new THREE.HemisphereLight(0xa9c6ff, 0xdfe7f7, 0.55); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe2b0, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 70 }); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4; sun.shadow.autoUpdate = false;
+scene.add(sun, sun.target);
+
+// ---------- lights that follow you ----------
+// Lamps, doorways, signs and fires do not each carry a real light. They register a glow spot here,
+// and four real lights move to whichever lit spots are nearest the middle of the view. Far ones only glow.
+const SPOTS = [];
+const spot = (obj, x, y, z, color, range, power = 0) => { const sp = { obj, off: new THREE.Vector3(x, y, z), color, range, power, at: null }; SPOTS.push(sp); return sp; };
+const POOL = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffb84d, 0, 6, 2); scene.add(l); return { l, sp: null }; });
+const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+let poolTick = 0;
+function lightPool(dt, mid) {
+  if (poolTick++ % 8 === 0) {
+    const live = SPOTS.filter(sp => sp.power > 0.02 && shown(sp.obj));
+    live.forEach(sp => { if (!sp.at) { sp.obj.updateWorldMatrix(true, false); sp.at = sp.obj.localToWorld(sp.off.clone()); } sp.d = sp.at.distanceToSquared(mid) / (1 + sp.power * 0.15); });
+    const want = live.sort((a, b) => a.d - b.d).slice(0, POOL.length);
+    for (const p of POOL) if (p.sp && !want.includes(p.sp)) p.drop = true; else p.drop = false;
+    for (const sp of want) if (!POOL.some(p => p.sp === sp)) { const free = POOL.find(p => !p.sp); if (free) { free.sp = sp; free.l.position.copy(sp.at); free.l.color.set(sp.color); free.l.distance = sp.range; } }
+  }
+  for (const p of POOL) {
+    const goal = p.sp && !p.drop && shown(p.sp.obj) ? p.sp.power : 0; p.l.intensity += (goal - p.l.intensity) * Math.min(1, dt * 7);
+    if (p.sp && goal === 0 && p.l.intensity < 0.03) { p.sp = null; p.l.intensity = 0; }
+  }
+}
+
+// ---------- fewer, bigger pieces ----------
+// Many small still meshes that share a material are joined into one mesh, so the graphics chip gets a few large jobs
+// instead of thousands of tiny ones. Anything marked userData.live (it moves or is switched on and off) is left alone.
+function bake(root, onlyLoose = false) {
+  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), buckets = new Map(), found = [];
+  (function walk(o) { for (const c of o.children) { if (c.userData.live || c.isLight || c.isPoints) continue; if (c.isMesh) { if (!c.userData.keep && !c.isInstancedMesh) found.push(c); } else if (!onlyLoose) walk(c); } })(root);
+  if (found.length < 2) return;
+  for (const m of found) {
+    let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    const key = m.material.uuid + (m.castShadow ? 'c' : 'n') + m.renderOrder; (buckets.get(key) || buckets.set(key, { m, list: [] }).get(key)).list.push(g);
+  }
+  for (const m of found) m.parent.remove(m);
+  for (const { m, list } of buckets.values()) { const mesh = new THREE.Mesh(mergeGeometries(list, false), m.material); mesh.castShadow = m.castShadow; mesh.receiveShadow = true; mesh.renderOrder = m.renderOrder; mesh.userData.keep = true; root.add(mesh); list.forEach(g => g.dispose()); }
+}
+const STILL = [];                                        // groups that never move inside themselves: trees, lamps, the sleigh
+
+// ---------- small builders ----------
+function add(parent, geo, material, x = 0, y = 0, z = 0, o = {}) {
+  const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = o.cast !== false; m.receiveShadow = true;
+  if (o.rot) m.rotation.set(...o.rot); if (o.scale) m.scale.set(...o.scale); parent.add(m); return m;
+}
+const box = (w, h, d, r = 0.08) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+const cyl = (r1, r2, h, s = 18) => new THREE.CylinderGeometry(r1, r2, h, s);
+const ball = (r) => new THREE.SphereGeometry(r, 20, 14);
+function gable(w, h, d) {                    // a roof: triangle across x, running along z
+  const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(0, h); s.lineTo(w / 2, 0); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 3 });
+  g.translate(0, 0, -d / 2); return g;
+}
+function roof(parent, w, h, d, x, y, z, alongX = false) {
+  const g = new THREE.Group(); g.position.set(x, y, z); if (alongX) g.rotation.y = Math.PI / 2; parent.add(g);
+  add(g, gable(w, h, d), M.roof);
+  const slope = Math.atan2(h, w / 2), len = Math.hypot(h, w / 2);
+  for (const side of [-1, 1]) {
+    for (let i = 1; i < 5; i++) {              // tile rows
+      const t = i / 5; add(g, box(0.09, 0.07, d + 0.16, 0.03), M.roofDark, side * (w / 2) * (1 - t), h * t + 0.04, 0, { rot: [0, 0, side * -slope] });
+    }
+    add(g, box(len + 0.1, 0.1, 0.12, 0.04), M.gold, side * w / 4, h / 2, d / 2 + 0.08, { rot: [0, 0, side * -slope] });   // gable trim, front
+  }
+  add(g, cyl(0.09, 0.09, d + 0.3, 10), M.gold, 0, h + 0.03, 0, { rot: [Math.PI / 2, 0, 0] });                            // ridge beam
+  add(g, gable(w * 0.4, h * 0.4, d * 0.9), M.white, 0, h * 0.6 + 0.08, 0, { cast: false });                          // snow on top
+  return g;
+}
+
+// ---------- the buildings: detailed models built in Blender (tools/build_workshop.py, build_mill.py, build_forge.py) ----------
+function building(file, doorLight) {
+  const g = new THREE.Group(); g.userData.mats = {};
+  new GLTFLoader().load(file, (gltf) => {
+    gltf.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const n = o.material.name; o.receiveShadow = true; o.castShadow = !/^(glass|ice|glow|ember)/.test(n); g.userData.mats[n] = o.material;
+      o.material.envMapIntensity = 0.3;
+      if (n === 'glass' || n === 'ice') { o.material.transparent = true; o.material.depthWrite = false; o.material.envMapIntensity = 1.6; o.renderOrder = 2; }
+      if (n === 'snow') { o.material.side = THREE.DoubleSide; o.material.envMapIntensity = 0.3; }
+      if (n === 'glow') o.material.emissiveIntensity = 2.2;
+      if (n === 'glowsoft') o.material.emissiveIntensity = 1.1;
+    });
+    g.add(gltf.scene); g.userData.loaded = true; g.userData.onLoad && g.userData.onLoad(); window.__t3 && (window.__t3.loaded = true);
+  });
+  if (doorLight && (doorLight[3] ?? 6) > 0) g.userData.door = spot(g, doorLight[0], doorLight[1], doorLight[2], 0xffc266, 6, doorLight[3] ?? 6);   // warm light spilling out of the doorway
+  return g;
+}
+
+// ---------- a building's name sign ----------
+// Every sign has the same two parts: a small owner line on top, then the habit and the place in big gold letters.
+// The frame it hangs on can change from building to building; this one is a wooden board on an iron arm fixed to the wall.
+function signArt(owner, lines, style = 'wood') {
+  const W = 1024, H = 640, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const face = mk(), glow = mk(), f = face.getContext('2d'), gl = glow.getContext('2d');
+  if (style === 'stone') {                                    // a slab of the mill's own blue stone, pitted and worn
+    f.fillStyle = '#6f7f9c'; f.fillRect(0, 0, W, H);
+    for (let i = 0; i < 1500; i++) { f.fillStyle = i % 2 ? 'rgba(40,52,78,.22)' : 'rgba(190,205,230,.2)'; f.beginPath(); f.arc(Math.random() * W, Math.random() * H, 1 + Math.random() * 5, 0, 7); f.fill(); }
+  } else if (style === 'iron') {                              // a hammered iron plate with rivets at the corners
+    f.fillStyle = '#2f3748'; f.fillRect(0, 0, W, H);
+    for (let i = 0; i < 500; i++) { f.fillStyle = i % 2 ? 'rgba(15,20,32,.3)' : 'rgba(120,135,165,.16)'; f.beginPath(); f.arc(Math.random() * W, Math.random() * H, 6 + Math.random() * 16, 0, 7); f.fill(); }
+    for (const [x, y] of [[70, 70], [W - 70, 70], [70, H - 70], [W - 70, H - 70], [W / 2, 62], [W / 2, H - 62]]) { f.fillStyle = '#11151f'; f.beginPath(); f.arc(x + 3, y + 3, 15, 0, 7); f.fill(); f.fillStyle = '#7d8aa6'; f.beginPath(); f.arc(x, y, 14, 0, 7); f.fill(); }
+  } else {
+    ['#70492a', '#643f22', '#6d4728', '#5f3c20'].forEach((c, i) => { f.fillStyle = '#3d2613'; f.fillRect(0, i * H / 4, W, H / 4); f.fillStyle = c; f.fillRect(0, i * H / 4, W, H / 4 - 5); });
+    f.globalAlpha = 0.16; for (let i = 0; i < 260; i++) { f.fillStyle = i % 2 ? '#3b2412' : '#916238'; f.fillRect(Math.random() * W, Math.random() * H, 60 + Math.random() * 240, 2); } f.globalAlpha = 1;
+  }
+  f.strokeStyle = '#d9a441'; f.lineWidth = 10; f.strokeRect(28, 28, W - 56, H - 56);
+  gl.fillStyle = '#000'; gl.fillRect(0, 0, W, H);
+  const write = (text, y, px, style) => {
+    let size = px; f.font = `${style} ${size}px Georgia, serif`;
+    while (f.measureText(text).width > W - 130) { size -= 4; f.font = `${style} ${size}px Georgia, serif`; }
+    gl.font = f.font; for (const c of [f, gl]) { c.textAlign = 'center'; c.textBaseline = 'middle'; }
+    f.fillStyle = 'rgba(30,16,6,.8)'; f.fillText(text, W / 2 + 5, y + 6);              // the cut of the carving
+    f.fillStyle = '#f2c95e'; f.fillText(text, W / 2, y); gl.fillStyle = '#ffcf70'; gl.fillText(text, W / 2, y);
+  };
+  if (owner) write(owner, 128, 88, 'italic 700');
+  lines.forEach((l, i) => write(l, (owner ? 318 : 230) + i * 178, 150, '700'));
+  return [face, glow].map(c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
+}
+function hangingSign(owner, lines, x, y, z, style = 'wood') {  // x, y, z : the middle of the iron arm. style: what the board is made of
+  const g = new THREE.Group(); g.position.set(x, y, z);
+  const [map, emissiveMap] = signArt(owner, lines, style), wood = mat(style === 'stone' ? 0x66769a : style === 'iron' ? 0x2a3142 : C.woodDark, style === 'iron' ? { metalness: 0.6, roughness: 0.5 } : {});
+  const face = new THREE.MeshStandardMaterial({ map, emissiveMap, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.8, envMapIntensity: 0.3 });
+  const glass = M.glow.clone();
+  add(g, box(1.9, 0.07, 0.07, 0.02), M.ink, 0, 0, 0); add(g, box(0.08, 0.46, 0.22, 0.02), M.ink, 0.9, -0.12, 0);
+  add(g, box(0.62, 0.05, 0.05, 0.02), M.ink, 0.62, -0.2, 0, { rot: [0, 0, -0.69] });
+  add(g, ball(0.1), M.white, -0.1, 0.045, 0, { scale: [8.6, 0.42, 0.7], cast: false });                       // snow along the arm
+  add(g, box(0.15, 0.19, 0.15, 0.03), glass, -0.86, -0.17, 0, { cast: false }); add(g, new THREE.ConeGeometry(0.15, 0.1, 4), M.ink, -0.86, -0.03, 0, { rot: [0, Math.PI / 4, 0] });
+  const swing = new THREE.Group(); swing.position.set(0, -0.03, 0); g.add(swing);
+  for (const s of [-1, 1]) add(swing, cyl(0.014, 0.014, 0.16, 6), M.ink, s * 0.55, -0.08, 0, { cast: false });
+  add(swing, box(1.6, 0.98, 0.07, 0.03), wood, 0, -0.64, 0);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 0.9), face); plate.position.set(0, -0.64, 0.037); swing.add(plate);
+  add(swing, ball(0.1), M.white, 0, -0.145, 0.01, { scale: [7.6, 0.4, 0.6], cast: false });                   // a little snow always rests on top
+  const drift = add(swing, ball(0.3), M.white, -0.12, -0.3, 0.05, { scale: [2.5, 0.85, 0.22], cast: false }); // before the habit is done, snow hides the top line
+  const light = spot(g, -0.3, -0.5, 0.8, 0xffb84d, 4); swing.userData.live = true;
+  g.userData = { swing, done: false, setDone(d) { this.done = d; face.emissiveIntensity = d ? 0.85 : 0; glass.emissiveIntensity = d ? 2.2 : 0.04; light.power = d ? 2.6 : 0; drift.visible = !d; } };
+  return g;
+}
+
+// The habit's name on the roof, so a building can be told apart from far away. It is a real board:
+// it stands on two short posts fixed to the ridge, carries snow on its top edge, and its letters glow once the habit is done.
+function ridgeBoard(text, style, w, legs) {                  // legs: how far each post reaches down to the roof
+  const W = 1024, H = 224, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, face = mk(), glow = mk(), f = face.getContext('2d'), gl = glow.getContext('2d');
+  f.fillStyle = style === 'stone' ? '#6f7f9c' : style === 'iron' ? '#2f3748' : '#6a4426'; f.fillRect(0, 0, W, H);
+  for (let i = 0; i < 500; i++) { f.fillStyle = i % 2 ? 'rgba(20,14,8,.16)' : 'rgba(255,240,210,.09)'; if (style === 'wood') f.fillRect(Math.random() * W, Math.random() * H, 60 + Math.random() * 220, 2); else { f.beginPath(); f.arc(Math.random() * W, Math.random() * H, 2 + Math.random() * 7, 0, 7); f.fill(); } }
+  f.strokeStyle = '#d9a441'; f.lineWidth = 9; f.strokeRect(14, 14, W - 28, H - 28); gl.fillStyle = '#000'; gl.fillRect(0, 0, W, H);
+  let px = 150; f.font = `700 ${px}px Georgia, serif`; while (f.measureText(text).width > W - 90) { px -= 4; f.font = `700 ${px}px Georgia, serif`; } gl.font = f.font;
+  for (const c of [f, gl]) { c.textAlign = 'center'; c.textBaseline = 'middle'; }
+  f.fillStyle = 'rgba(20,10,4,.8)'; f.fillText(text, W / 2 + 4, H / 2 + 9); f.fillStyle = '#f6d06a'; f.fillText(text, W / 2, H / 2 + 4); gl.fillStyle = '#ffcf70'; gl.fillText(text, W / 2, H / 2 + 4);
+  const [map, emissiveMap] = [face, glow].map(c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
+  const g = new THREE.Group(), h = w * H / W, back = mat(style === 'stone' ? 0x66769a : style === 'iron' ? 0x2a3142 : C.woodDark);
+  const front = new THREE.MeshStandardMaterial({ map, emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.12, roughness: 0.8, envMapIntensity: 0.3 });
+  add(g, box(w + 0.1, h + 0.1, 0.09, 0.03), back, 0, h / 2, 0); const plate = new THREE.Mesh(new THREE.PlaneGeometry(w, h), front); plate.position.set(0, h / 2, 0.048); g.add(plate);
+  add(g, ball(0.1), M.white, 0, h + 0.07, 0, { scale: [w * 4.9, 0.55, 0.75], cast: false });
+  legs.forEach((len, i) => { const x = (i ? 1 : -1) * w * 0.36; add(g, box(0.09, len + 0.1, 0.09, 0.02), M.ink, x, -len / 2 + 0.05, 0); });
+  g.userData.setDone = (d) => { front.emissiveIntensity = d ? 0.9 : 0.12; };
+  return g;
+}
+
+function lamp(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  add(g, cyl(0.1, 0.13, 0.16, 12), M.ink, 0, 0.08, 0); add(g, cyl(0.045, 0.06, 1.5, 10), M.ink, 0, 0.8, 0);
+  const glass = M.glow.clone(); add(g, box(0.28, 0.34, 0.28, 0.04), glass, 0, 1.72, 0, { cast: false });
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(g, box(0.035, 0.36, 0.035, 0.01), M.ink, sx * 0.14, 1.72, sz * 0.14, { cast: false });
+  add(g, new THREE.ConeGeometry(0.27, 0.2, 4), M.ink, 0, 1.99, 0, { rot: [0, Math.PI / 4, 0] }); add(g, ball(0.12), M.white, 0, 2.08, 0, { scale: [1.5, 0.6, 1.5], cast: false });
+  const light = spot(g, 0, 1.7, 0, 0xffb84d, 6); STILL.push(g); g.userData = { light, glass, on: false, k: 0 };   // lamps stay dark until the habit is done
+  scene.add(g); return g;
+}
+// A graceful bare tree: limbs sweep outward and curve up, thin toward the tips, with snow resting on top.
+function tree(x, z, s = 1, seed = 1, always = false) {
+  if (!always && !treeOK(x, z, 0.5 * s)) return null;
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = seed * 1.7; let r = seed * 9301 + 49297;
+  const rnd = () => ((r = (r * 233280 + 49297) % 233281) / 233281), UP = new THREE.Vector3(0, 1, 0);
+  const limb = (a, b, r0, r1, material, cast = true) => {
+    const d = b.clone().sub(a), m = add(g, cyl(r1, r0, d.length() * 1.04, 7), material, 0, 0, 0, { cast }); m.position.copy(a).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(UP, d.clone().normalize()); return m;
+  };
+  (function grow(a, dir, len, rad, depth) {
+    const parts = depth > 3 ? 3 : 2; let p = a.clone(), d = dir.clone(), rr = rad;
+    for (let k = 0; k < parts; k++) {                      // each limb bends gently upward along its length
+      d.add(new THREE.Vector3((rnd() - 0.5) * 0.16, depth > 3 ? 0.02 : 0.2, (rnd() - 0.5) * 0.16)).normalize();
+      const q = p.clone().addScaledVector(d, len / parts), r1 = rr * 0.82; limb(p, q, rr, r1, M.bark);
+      if (depth < 4 && d.y < 0.72 && rr > 0.02) limb(p.clone().setY(p.y + rr * 0.8), q.clone().setY(q.y + r1 * 0.8), rr * 0.85, r1 * 0.85, M.white, false);
+      p = q; rr = r1;
+    }
+    if (depth === 0) return;
+    const kids = depth === 4 ? 4 : 2, turn = rnd() * 6.28;
+    for (let i = 0; i < kids; i++) {
+      const out = new THREE.Vector3(Math.cos(turn + i * 6.28 / kids), 0, Math.sin(turn + i * 6.28 / kids));
+      const nd = d.clone().multiplyScalar(0.9).addScaledVector(out, depth === 4 ? 0.85 : 0.6 + rnd() * 0.25).normalize();
+      grow(p.clone(), nd, len * (depth === 4 ? 0.9 : 0.7), rr * (depth === 4 ? 0.62 : 0.72), depth - 1);
+    }
+  })(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3((rnd() - 0.5) * 0.12, 1, (rnd() - 0.5) * 0.12).normalize(), 1.35, 0.2, 4);
+  add(g, cyl(0.2, 0.3, 0.3, 9), M.bark, 0, 0.1, 0);        // flared foot
+  add(g, ball(0.55), M.white, 0, -0.14, 0, { scale: [1.5, 0.45, 1.5], cast: false });
+  STILL.push(g); viewCheck('bare tree', x, z, 0.5 * s); OBST.push({ x, z, r: 0.45 * s, tree: 3.2 * s, next: 0 }); scene.add(g);
+}
+// A snow-laden spruce in the poster's blue: tiers of drooping boughs, each carrying a cap of snow.
+function scallop(geo, h, depth) {
+  const a = geo.attributes.position;
+  for (let i = 0; i < a.count; i++) if (a.getY(i) < -h / 2 + 0.001) {
+    const ang = Math.atan2(a.getZ(i), a.getX(i)), k = 1 + depth * Math.cos(ang * 7), rad = Math.hypot(a.getX(i), a.getZ(i));
+    if (rad > 0.001) { a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * k); a.setY(i, a.getY(i) - (k - 1) * 0.5); }
+  }
+  geo.computeVertexNormals(); return geo;
+}
+function spruce(x, z, s = 1, seed = 1, forceGreen = false, always = false) {
+  if (!always && !treeOK(x, z, 1.1 * s)) return null;
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = seed * 2.3;
+  add(g, cyl(0.13, 0.18, 0.9, 9), M.trunk, 0, 0.4, 0);
+  const tiers = 6, green = forceGreen || [1, 3, 4, 6, 8, 10].includes(seed);   // about half are dark green, mixed into each group
+  for (let i = 0; i < tiers; i++) {
+    const t = i / (tiers - 1), rad = 1.3 * (1 - t * 0.8), h = 1.05 - t * 0.25, y = 0.75 + i * 0.52;
+    const bough = add(g, scallop(new THREE.ConeGeometry(rad, h, 28, 1), h, 0.14), green ? (i % 2 ? M.pine : M.pineDark) : (i % 2 ? M.spruce : M.spruceDark), 0, y + h / 2, 0); bough.rotation.y = i * 0.6;
+    const cap = add(g, scallop(new THREE.ConeGeometry(rad * 0.8, h * 0.72, 28, 1), h * 0.72, 0.22), M.white, 0, y + h * 0.36 + h * 0.3, 0, { cast: false }); cap.rotation.y = i * 0.6 + 0.2;
+  }
+  add(g, ball(0.6), M.white, 0, -0.16, 0, { scale: [1.6, 0.45, 1.6], cast: false });
+  STILL.push(g); viewCheck('spruce', x, z, 1.1 * s); OBST.push({ x, z, r: 0.95 * s, tree: 2.6 * s, next: 0 }); scene.add(g); return g;
+}
+function figure(coat, hat, hasPack) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const legs = [-1, 1].map(s => { const l = new THREE.Group(); l.position.set(s * 0.13, 0.36, 0); add(l, box(0.17, 0.4, 0.2, 0.06), mat(0x4a3a2c), 0, -0.18, 0.02); body.add(l); return l; });
+  add(body, new THREE.CapsuleGeometry(0.25, 0.3, 6, 14), coat, 0, 0.66, 0);
+  const arms = [-1, 1].map(s => { const a = new THREE.Group(); a.position.set(s * 0.29, 0.82, 0); add(a, new THREE.CapsuleGeometry(0.075, 0.24, 4, 8), coat, 0, -0.17, 0); body.add(a); return a; });
+  const head = new THREE.Group(); head.position.set(0, 1.0, 0); body.add(head);       // turns and nods at the neck
+  add(head, ball(0.27), M.skin, 0, 0.2, 0);
+  for (const s of [-1, 1]) add(head, ball(0.035), M.ink, s * 0.1, 0.22, 0.25, { cast: false });
+  add(head, cyl(0.38, 0.38, 0.05, 22), hat, 0, 0.4, 0); add(head, cyl(0.2, 0.23, 0.24, 18), hat, 0, 0.52, 0);
+  if (hasPack) add(body, box(0.36, 0.42, 0.22, 0.08), M.pack, 0, 0.74, -0.3);
+  g.userData = { body, legs, arms, head }; scene.add(g); return g;
+}
+
+// ---------- Christmas ----------
+const bulbs = (parent, a, b, n, sag = 0.12) => {          // a string of lights hanging between two points
+  for (let i = 0; i <= n; i++) { const t = i / n, p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * sag; add(parent, ball(0.07), BULBS[i % 4], p.x, p.y, p.z, { cast: false }); }
+};
+function bow(parent, x, y, z, s = 1) {
+  for (const k of [-1, 1]) add(parent, ball(0.09 * s), M.red, x + k * 0.09 * s, y, z, { scale: [1.2, 0.8, 0.5] });
+  add(parent, ball(0.05 * s), M.red, x, y, z + 0.02); for (const k of [-1, 1]) add(parent, box(0.06 * s, 0.2 * s, 0.03, 0.01), M.red, x + k * 0.05 * s, y - 0.13 * s, z, { rot: [0, 0, k * 0.3] });
+}
+function wreath(parent, x, y, z, r = 0.3) {
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  add(g, new THREE.TorusGeometry(r, r * 0.3, 10, 26), M.green, 0, 0, 0);
+  for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3; add(g, ball(r * 0.13), i % 3 ? M.red : M.goldShiny, Math.cos(a) * r, Math.sin(a) * r, r * 0.28, { cast: false }); }
+  bow(g, 0, -r, r * 0.3, r * 3.2); return g;
+}
+function gift(parent, x, z, w, h, d, paper, ribbon, turn = 0) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = turn; parent.add(g); g.userData.gift = true;
+  add(g, box(w, h, d, 0.03), paper, 0, h / 2, 0); add(g, box(w + 0.02, h + 0.02, d * 0.2, 0.01), ribbon, 0, h / 2, 0); add(g, box(w * 0.2, h + 0.02, d + 0.02, 0.01), ribbon, 0, h / 2, 0);
+  for (const k of [-1, 1]) add(g, ball(0.07), ribbon, k * 0.07, h + 0.05, 0, { scale: [1.2, 0.7, 0.7] });
+  return g;
+}
+function snowman(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -0.5;
+  add(g, ball(0.48), M.white, 0, 0.4, 0); add(g, ball(0.35), M.white, 0, 1.0, 0); add(g, ball(0.25), M.white, 0, 1.48, 0);
+  add(g, new THREE.ConeGeometry(0.05, 0.28, 10), M.carrot, 0, 1.47, 0.34, { rot: [Math.PI / 2, 0, 0] });
+  for (const k of [-1, 1]) add(g, ball(0.03), M.ink, k * 0.09, 1.55, 0.22, { cast: false });
+  for (const y of [0.9, 1.05, 1.2]) add(g, ball(0.035), M.ink, 0, y, 0.34 - Math.abs(y - 1.05) * 0.25, { cast: false });
+  add(g, new THREE.TorusGeometry(0.22, 0.07, 8, 20), M.red, 0, 1.3, 0, { rot: [Math.PI / 2, 0, 0] }); add(g, box(0.12, 0.4, 0.06, 0.02), M.red, 0.16, 1.1, 0.2, { rot: [0, 0, -0.2] });
+  const hat = new THREE.Group(); hat.position.set(0.2, 1.68, 0); g.add(hat); hat.userData.live = true; STILL.push(g); g.userData.hat = hat; g.userData.tip = 0;                    // hinged at the brim, so it can tip
+  add(hat, cyl(0.3, 0.3, 0.04, 18), M.ink, -0.2, 0.02, 0); add(hat, cyl(0.19, 0.2, 0.26, 18), M.ink, -0.2, 0.16, 0); add(hat, cyl(0.205, 0.205, 0.06, 18), M.red, -0.2, 0.07, 0);
+  for (const k of [-1, 1]) add(g, cyl(0.02, 0.03, 0.6, 6), M.trunk, k * 0.52, 1.12, 0, { rot: [0, 0, k * -1.0] });
+  OBST.push({ x, z, r: 0.6 }); scene.add(g); return g;
+}
+function reindeer(x, z, turn = 0, redNose = false) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = turn;
+  add(g, new THREE.CapsuleGeometry(0.3, 0.72, 6, 14), M.fur, 0, 0.98, 0, { rot: [Math.PI / 2, 0, 0] });
+  add(g, ball(0.27), M.cream, 0, 0.9, 0.42, { scale: [0.95, 1.05, 0.8] }); add(g, ball(0.09), M.white, 0, 1.08, -0.68);
+  const legs = [[-0.17, 0.36], [0.17, 0.36], [-0.17, -0.36], [0.17, -0.36]].map(([lx, lz]) => {
+    const l = new THREE.Group(); l.position.set(lx, 0.78, lz); add(l, cyl(0.07, 0.05, 0.66, 9), M.fur, 0, -0.33, 0); add(l, cyl(0.065, 0.075, 0.12, 9), M.hoof, 0, -0.72, 0); g.add(l); return l;
+  });
+  const neck = new THREE.Group(); neck.position.set(0, 1.12, 0.42); g.add(neck);
+  add(neck, cyl(0.13, 0.18, 0.6, 12), M.fur, 0, 0.25, 0);
+  add(neck, new THREE.TorusGeometry(0.17, 0.045, 8, 18), M.red, 0, 0.1, 0, { rot: [Math.PI / 2, 0, 0] }); add(neck, ball(0.06), M.goldShiny, 0, 0.03, 0.17);
+  const head = new THREE.Group(); head.position.set(0, 0.56, 0.02); neck.add(head);
+  add(head, ball(0.2), M.fur, 0, 0, 0, { scale: [0.9, 0.88, 1.15] }); add(head, ball(0.13), M.furLight, 0, -0.06, 0.2, { scale: [0.9, 0.8, 1.2] });
+  add(head, ball(0.055), redNose ? mat(0xff3a2a, { emissive: 0xff2a1a, emissiveIntensity: 2.5 }) : M.hoof, 0, -0.03, 0.36, { cast: false });
+  for (const k of [-1, 1]) add(head, ball(0.03), M.ink, k * 0.12, 0.05, 0.15, { cast: false });
+  const ears = [-1, 1].map(k => add(head, new THREE.ConeGeometry(0.06, 0.2, 8), M.fur, k * 0.2, 0.1, -0.06, { rot: [0, 0, k * -1.2] }));
+  for (const k of [-1, 1]) {                                  // antlers: a beam and two tines each side
+    const a = new THREE.Group(); a.position.set(k * 0.09, 0.15, -0.05); a.rotation.set(-0.25, 0, k * -0.45); head.add(a);
+    add(a, cyl(0.022, 0.035, 0.46, 7), M.cream, 0, 0.23, 0); add(a, cyl(0.015, 0.024, 0.22, 6), M.cream, k * 0.06, 0.3, 0.05, { rot: [0.5, 0, k * -0.7] });
+    add(a, cyl(0.014, 0.022, 0.2, 6), M.cream, k * -0.03, 0.42, -0.05, { rot: [-0.6, 0, k * 0.3] }); add(a, cyl(0.012, 0.02, 0.16, 6), M.cream, k * 0.05, 0.48, 0.02, { rot: [0.2, 0, k * -0.9] });
+  }
+  g.userData = { legs, neck, head, ears, seed: x * 3.1 + z }; OBST.push({ x, z, r: 0.75, who: g }); scene.add(g); return g;
+}
+function sleigh(x, z, turn) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = turn;
+  for (const k of [-1, 1]) {
+    add(g, box(0.07, 0.06, 2.3, 0.02), M.goldShiny, k * 0.5, 0.05, 0); add(g, new THREE.TorusGeometry(0.3, 0.035, 8, 14, Math.PI / 2 * 1.3), M.goldShiny, k * 0.5, 0.33, 1.13, { rot: [0, Math.PI / 2 * -k + (k > 0 ? 0 : Math.PI), -Math.PI / 2] });
+    for (const zz of [-0.7, 0, 0.7]) add(g, box(0.05, 0.3, 0.05, 0.01), M.goldShiny, k * 0.5, 0.2, zz);
+  }
+  add(g, box(1.15, 0.5, 1.9, 0.12), M.red, 0, 0.6, -0.05); add(g, box(1.15, 0.75, 0.16, 0.07), M.red, 0, 1.05, -0.95); add(g, box(1.15, 0.4, 0.14, 0.06), M.red, 0, 0.95, 0.88, { rot: [-0.35, 0, 0] });
+  add(g, box(1.2, 0.07, 1.95, 0.03), M.goldShiny, 0, 0.86, -0.05); add(g, box(1.0, 0.1, 0.5, 0.04), M.wood || M.trunk, 0, 0.92, -0.55);
+  gift(g, -0.22, 0.25, 0.42, 0.36, 0.42, M.green, M.goldShiny, 0.2).position.y = 0.88; gift(g, 0.25, 0.3, 0.36, 0.3, 0.36, M.cream, M.red, -0.3).position.y = 0.88;
+  gift(g, 0.05, -0.1, 0.5, 0.3, 0.4, mat(0x3f6aa8), M.cream, 0.5).position.y = 0.88; gift(g, 0.0, 0.2, 0.3, 0.26, 0.3, M.red, M.goldShiny, 0.1).position.y = 1.22;
+  STILL.push(g); OBST.push({ x, z, r: 1.15 }); scene.add(g); return g;
+}
+function christmasTree(x, z) {
+  const s = 1.7, g = spruce(x, z, s, 4, true, true), tiers = 6;
+  for (let i = 0; i < tiers; i++) {                          // ornaments and lights sit on the tip of each tier of boughs
+    const t = i / (tiers - 1), rad = 1.3 * (1 - t * 0.8) * 0.96, y = 0.75 + i * 0.52 + 0.05, n = Math.max(4, Math.round(9 - i * 1.2));
+    for (let k = 0; k < n; k++) {
+      const a = k / n * 6.283 + i * 0.5;
+      add(g, ball(0.085), [M.red, M.goldShiny, M.cream][(k + i) % 3], Math.cos(a) * rad, y, Math.sin(a) * rad);
+      const b = a + 3.14 / n; add(g, ball(0.05), BULBS[(k + i) % 4], Math.cos(b) * rad * 0.97, y + 0.14, Math.sin(b) * rad * 0.97, { cast: false });
+    }
+  }
+  const star = new THREE.Group(); star.position.set(0, 0.75 + tiers * 0.52 + 0.42, 0); g.add(star);
+  const starMat = mat(0xffd95a, { emissive: 0xffc23a, emissiveIntensity: 3 });
+  for (let k = 0; k < 5; k++) add(star, new THREE.ConeGeometry(0.07, 0.3, 4), starMat, Math.sin(k * 1.2566) * 0.15, Math.cos(k * 1.2566) * 0.15, 0, { rot: [0, 0, -k * 1.2566], cast: false });
+  add(star, ball(0.1), starMat, 0, 0, 0, { scale: [1, 1, 0.6], cast: false });
+  spot(g, 0, 2.2, 1.2, 0xffd27a, 8, 7); star.userData.live = true;
+  // presents under the tree (placed in the scene, so they keep their own size)
+  [[-1.7, 0.9, 0.5, 0.4, 0.5, M.red, M.goldShiny], [-0.7, 1.9, 0.6, 0.34, 0.45, M.green, M.cream], [0.6, 2.0, 0.42, 0.5, 0.42, M.cream, M.red], [1.6, 1.2, 0.55, 0.32, 0.55, mat(0x3f6aa8), M.goldShiny], [1.0, 2.5, 0.36, 0.28, 0.36, M.red, M.cream], [-1.3, 2.3, 0.34, 0.3, 0.34, M.goldShiny, M.red]]
+    .forEach((p, k) => gift(scene, x + p[0], z + p[1], p[2], p[3], p[4], p[5], p[6], k * 0.9));
+  OBST.push({ x, z: z + 1.3, r: 1.9 }); return { g, star };
+}
+
+// ---------- the scene: the corner around Wren's workshop, same map as the 2D game (1 unit = 60 map points) ----------
+const K = 1 / 60, P = (x, y) => new THREE.Vector3(x * K, 0, y * K);
+const ground = add(scene, new THREE.PlaneGeometry(120, 120), M.snow, 8, 0, 9, { rot: [-Math.PI / 2, 0, 0], cast: false });
+const shop = building('assets/workshop.glb', [0, 1.4, 2.2]); shop.position.set(560 * K, 0, 440 * K - 1.9); scene.add(shop);
+const mill = building('assets/mill.glb?v=3', [0, 1.3, 2.0, 5]); mill.position.set(1280 * K, 0, 780 * K - 2.07); scene.add(mill);
+const forge = building('assets/forge.glb?v=3', [0.9, 1.5, 0.6, 0]); forge.position.set(610 * K, 0, 1380 * K); scene.add(forge);
+const BLOCKS = [{ x0: shop.position.x - 2.5, x1: shop.position.x + 3.8, z0: shop.position.z - 1.7, z1: shop.position.z + 1.75 }, { x0: shop.position.x + 0.9, x1: shop.position.x + 2.6, z0: shop.position.z + 1.7, z1: shop.position.z + 2.75 },
+  { x0: mill.position.x - 2.4, x1: mill.position.x + 5.0, z0: mill.position.z - 1.6, z1: mill.position.z + 1.6 }, { x0: mill.position.x - 2.0, x1: mill.position.x - 0.9, z0: mill.position.z + 1.6, z1: mill.position.z + 2.1 },
+  { x0: forge.position.x - 2.6, x1: forge.position.x + 2.6, z0: forge.position.z - 1.6, z1: forge.position.z + 1.5 }, { x0: forge.position.x - 3.0, x1: forge.position.x - 1.2, z0: forge.position.z + 1.3, z1: forge.position.z + 1.9 }, { x0: forge.position.x + 2.0, x1: forge.position.x + 2.8, z0: forge.position.z + 1.3, z1: forge.position.z + 1.9 }];
+
+// Every building's name sign hangs from an iron arm fixed to its left corner, beside the door, so it never covers the door or the front wall.
+// The board is made of what the building works with: wood for the workshop, stone for the mill, iron for the forge.
+const signFor = (id, group, x, y, z, style) => { const pl = HABITS[id].place, sg = hangingSign(pl.owner, pl.lines, x, y, z, style); group.add(sg); sg.userData.setDone(false); return sg; };
+const sign = signFor('experimentation', shop, -2.64, 2.8, 1.32, 'wood'), millSign = signFor('systems', mill, -2.54, 2.75, 1.32, 'stone'), forgeSign = signFor('resourcefulness', forge, -2.84, 2.2, 1.22, 'iron');
+const roofBoard = (id, group, x, y, z, style, w, legs) => { const b = ridgeBoard(HABITS[id].name, style, w, legs); b.position.set(x, y, z); group.add(b); return b; };
+const shopBoard = roofBoard('experimentation', shop, 0, 4.72, 0.85, 'wood', 3.1, [1.15, 1.15]), millBoard = roofBoard('systems', mill, 0.25, 4.2, 0.1, 'stone', 3.4, [0.2, 0.2]), forgeBoard = roofBoard('resourcefulness', forge, -0.2, 3.36, 0.1, 'iron', 3.3, [0.2, 0.2]);
+KEEP_CLEAR.push({ x0: shop.position.x - 2.6, x1: shop.position.x + 3.9, z0: shop.position.z, z1: shop.position.z + 12 }, { x0: mill.position.x - 2.6, x1: mill.position.x + 5.0, z0: mill.position.z, z1: mill.position.z + 12 }, { x0: forge.position.x - 3.0, x1: forge.position.x + 2.8, z0: forge.position.z, z1: forge.position.z + 12 });
+// ---------- the other fifteen places: where each stands comes from js/village.js, and its measurements from the model's own notes (js/meta.js) ----------
+const extra = Object.entries(SITES).filter(([, st]) => st.glb).map(([id, st]) => {
+  const m = META[st.glb], g = new THREE.Group(); g.position.set(st.at[0], 0, st.at[1]); scene.add(g);
+  for (const b of m.blocks) BLOCKS.push({ x0: st.at[0] + b[0], x1: st.at[0] + b[1], z0: st.at[1] + b[2], z1: st.at[1] + b[3] });
+  const xs = m.blocks.flatMap(b => [b[0], b[1]]); KEEP_CLEAR.push({ x0: st.at[0] + Math.min(...xs, m.sign[0] - 0.95) - 0.1, x1: st.at[0] + Math.max(...xs) + 0.1, z0: st.at[1], z1: st.at[1] + 10 });
+  return { id, site: st, meta: m, group: g };
+});
+// the mill's great wheel stands still under snow until Odo's trouble is traced; the forge is cold until Tam's runner is made
+const ctx3 = { THREE, add, box, cyl, ball, mat, M, C };
+const millWheel = waterWheel(ctx3, 1.45, 0.5); millWheel.position.set(2.9, 1.52, 1.0); mill.add(millWheel); millWheel.userData.speed = 0;
+const forgeFire = spot(forge, 0.9, 1.5, 0.3, 0xff8a3a, 7);
+const chimGlow = add(forge, ball(0.3), mat(0xff8a3a, { emissive: 0xff6a1a, emissiveIntensity: 0, roughness: 1, transparent: true, opacity: 0.9 }), 0.95, 5.9, -0.75, { cast: false, scale: [1, 0.6, 1] }); chimGlow.visible = false; chimGlow.userData.keep = true;
+// the workshop's landmark: a gold weather vane that swings in the wind
+const vane = new THREE.Group(); vane.position.set(0, 5.15, 1.66); shop.add(vane);
+add(vane, cyl(0.02, 0.02, 0.6, 6), M.goldShiny, 0, 0.3, 0); add(vane, box(0.9, 0.05, 0.03, 0.01), M.goldShiny, 0, 0.55, 0); add(vane, new THREE.ConeGeometry(0.1, 0.24, 4), M.goldShiny, 0.52, 0.55, 0, { rot: [0, 0, -Math.PI / 2] }); add(vane, box(0.26, 0.24, 0.02, 0.01), M.goldShiny, -0.42, 0.55, 0);
+forge.userData.lit = false; forge.userData.onLoad = () => { const e = forge.userData.mats.ember; if (e) e.emissiveIntensity = forge.userData.lit ? 3 : 0.25; };
+const pathMat = M.path, stoneGeo = new THREE.SphereGeometry(0.13, 9, 6), disc = new THREE.CircleGeometry(0.62, 20);
+[[[-40, 850], [240, 830], [420, 660], [520, 500], [546, 446]], [[420, 660], [640, 720], [900, 790], [1100, 815], [1230, 800], [1280, 795]], [[900, 790], [890, 1000], [840, 1200], [815, 1330], [810, 1460], [740, 1545], [615, 1528]]].forEach(pts => {
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => P(p[0], p[1]))), n = Math.ceil(curve.getLength() / 0.22);
+  for (let i = 0; i <= n; i++) {
+    const p = curve.getPoint(i / n), t = curve.getTangent(i / n);
+    add(scene, disc, pathMat, p.x, 0.012, p.z, { rot: [-Math.PI / 2, 0, 0], cast: false });
+    if (i % 3 === 0) for (const s of [-1, 1]) add(scene, stoneGeo, M.stone, p.x - t.z * 0.7 * s, 0.02, p.z + t.x * 0.7 * s, { scale: [1.2, 0.5, 0.9] });
+  }
+});
+const lamps = [[300, 790], [455, 590], [612, 500], [700, 762], [930, 835], [1090, 775], [1200, 850], [850, 1010], [870, 1220], [780, 1370], [150, 880]].map(l => lamp(l[0] * K, l[1] * K));
+[[300, 330, 1.35, 2], [1040, 330, 1.25, 7], [240, 1060, 1.2, 4], [1050, 1180, 1.1, 5], [860, 250, 1.15, 3], [1000, 1350, 1.2, 6], [200, 1500, 1.25, 8], [1060, 1650, 1.15, 9], [1250, 250, 1.1, 11]].forEach(t => tree(t[0] * K, t[1] * K, t[2], t[3]));
+// spruces stand in small groups of different heights, which reads better than evenly scattered trees
+[[90, 540, 1.25, 1], [170, 470, 0.85, 2], [30, 420, 1.05, 3], [760, 150, 1.2, 4], [680, 90, 0.8, 5], [1332, 378, 1.1, 6], [1180, 480, 0.75, 7], [320, 1000, 0.9, 8], [335, 1070, 0.62, 9], [-40, 1300, 1.15, 10], [1000, 230, 0.7, 11], [1000, 1050, 1.15, 12], [1050, 970, 0.8, 13], [1010, 1130, 0.7, 14], [250, 1400, 1.1, 15], [330, 1470, 0.75, 16], [180, 1620, 0.95, 3], [1030, 1500, 1.2, 4], [1060, 1600, 0.8, 17], [1000, 1800, 1.0, 6], [1680, 640, 1.2, 8], [1700, 900, 0.9, 18], [1690, 1150, 1.1, 10], [300, 1700, 1.0, 19]].forEach(t => spruce(t[0] * K, t[1] * K, t[2], t[3]));
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+for (let i = 0; i < 46; i++) {                 // snow mounds and rocks
+  const x = rnd() * 26 - 3, z = rnd() * 24 - 2; if (BLOCKS.some(b => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1) || !openGround(x, z, 0.4)) continue;
+  if (rnd() < 0.6) add(scene, ball(0.5 + rnd() * 0.7), M.white, x, -0.1, z, { scale: [1.5, 0.45, 1.1] });
+  else for (let k = 0; k < 3; k++) { const rk = add(scene, new THREE.DodecahedronGeometry(0.2 + rnd() * 0.16, 1), M.rock, x + k * 0.36, 0.06, z + (k % 2) * 0.22, { scale: [1.1, 0.65, 0.9], rot: [rnd(), rnd() * 3, rnd()] }); add(scene, ball(0.17), M.white, rk.position.x, 0.2, rk.position.z, { scale: [1.2, 0.35, 1.0], cast: false }); }
+}
+for (let i = 0; i < 70; i++) {                 // the same again for the wider village around the mill and the forge
+  const x = rnd() * 37 - 3, z = rnd() * 37 - 2; if ((x < 23 && z < 22) || BLOCKS.some(b => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 3.5) || !openGround(x, z, 0.4)) continue;
+  if (rnd() < 0.6) add(scene, ball(0.5 + rnd() * 0.7), M.white, x, -0.1, z, { scale: [1.5, 0.45, 1.1] });
+  else for (let k = 0; k < 3; k++) { const rk = add(scene, new THREE.DodecahedronGeometry(0.2 + rnd() * 0.16, 1), M.rock, x + k * 0.36, 0.06, z + (k % 2) * 0.22, { scale: [1.1, 0.65, 0.9], rot: [rnd(), rnd() * 3, rnd()] }); add(scene, ball(0.17), M.white, rk.position.x, 0.2, rk.position.z, { scale: [1.2, 0.35, 1.0], cast: false }); }
+}
+for (let i = 0; i < 9; i++) {                   // a fence behind the workshop
+  const x = shop.position.x - 4.4 + i * 1.1, z = shop.position.z - 3.0; add(scene, box(0.14, 0.8, 0.14, 0.04), M.wood, x, 0.4, z); add(scene, ball(0.1), M.white, x, 0.84, z, { cast: false });
+  if (i < 8) for (const y of [0.3, 0.6]) add(scene, box(1.1, 0.08, 0.07, 0.02), M.wood, x + 0.55, y, z);
+}
+const wren = figure(mat(C.wren), mat(C.wrenHat), false); wren.position.copy(P(432, 478));
+const odo = figure(mat(C.odo), mat(C.odoHat), false); odo.position.set(mill.position.x - 2.2, 0, mill.position.z + 2.9);
+const tam = figure(mat(C.tam), mat(C.tamHat), false); tam.position.set(forge.position.x + 2.4, 0, forge.position.z + 2.7);
+const folk = [wren, odo, tam];
+extra.forEach(e => { e.who = figure(mat(e.site.coat), mat(e.site.hat), false); const w = e.site.who || e.meta.who; e.who.position.set(e.site.at[0] + w[0], 0, e.site.at[1] + w[1]); folk.push(e.who); });
+const santa = figure(M.red, M.red, false); santa.visible = false; folk.push(santa);
+{ const sh = santa.userData.head, sb = santa.userData.body;                              // white beard, fur trim, a bobble on the hat, a black belt
+  add(sh, ball(0.2), M.white, 0, 0.07, 0.15, { scale: [1.15, 1.05, 0.75] }); add(sh, cyl(0.395, 0.395, 0.08, 22), M.white, 0, 0.4, 0); add(sh, ball(0.09), M.white, 0, 0.7, 0);
+  add(sb, cyl(0.275, 0.275, 0.08, 20), M.ink, 0, 0.58, 0); add(sb, box(0.12, 0.1, 0.04, 0.01), M.goldShiny, 0, 0.58, 0.27); santa.scale.setScalar(1.12); }
+const hero = figure(M.coat, M.hat, true); hero.position.copy(P(470, 640));
+add(hero.userData.body, new THREE.TorusGeometry(0.2, 0.07, 8, 18), M.red, 0, 1.0, 0, { rot: [Math.PI / 2, 0, 0] }); add(hero.userData.body, box(0.11, 0.3, 0.06, 0.02), M.red, 0.13, 0.85, 0.22, { rot: [0, 0, -0.15] });   // scarf
+// Christmas in the River corner
+const xtree = christmasTree(40, 42.5);   // the great tree stands in the south-east, between the bell tower and the commons, in front of neither
+const sled = sleigh(120 * K, 650 * K, Math.PI / 2);
+const deer = [reindeer(250 * K, 650 * K, Math.PI / 2 + 0.1, true), reindeer(330 * K, 652 * K, Math.PI / 2 - 0.15), reindeer(850 * K, 520 * K, 2.2)];
+const rover = deer[2], roverPath = [P(840, 520), P(960, 430)]; rover.userData.walk = { leg: 0, wait: 2, phase: 0 };
+const snowy = snowman(760 * K, 565 * K);
+{ // lights and greenery on the workshop (positions are in the model's own space: x right, y up, z toward the front)
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  bulbs(shop, V(-2.2, 2.42, 1.74), V(0, 4.62, 1.74), 11, 0.1); bulbs(shop, V(2.2, 2.42, 1.74), V(0, 4.62, 1.74), 11, 0.1);
+  bulbs(shop, V(1.7, 1.6, 1.42), V(3.8, 1.6, 1.42), 10, 0.14); bulbs(shop, V(-1.05, 2.5, 1.9), V(1.05, 2.5, 1.9), 9, 0.14);
+  wreath(shop, 2.1, 1.25, 1.03, 0.2); wreath(shop, 0, 3.28, 1.52, 0.5).scale.setScalar(1);
+  for (let i = 0; i < 8; i++) {                               // garland along the fence
+    const x0 = -4.4 + i * 1.1, z0 = -3.0 + 0.09;
+    for (let k = 0; k <= 6; k++) { const t = k / 6; add(shop, ball(0.085), M.green, x0 + t * 1.1, 0.72 - Math.sin(t * Math.PI) * 0.16, z0, { cast: false }); }
+    bow(shop, x0, 0.74, z0 + 0.06, 0.9);
+  }
+}
+const land = buildLandscape({ THREE, scene, add, box, cyl, ball, mat, M, C, tree, spruce, lamp, OBST, STILL, BLOCKS, spot }); lamps.push(...land.lamps);
+const fields = buildFields({ THREE, scene, add, box, cyl, ball, mat, M, C, OBST, STILL });
+// Santa's sleigh is pulled by four proper reindeer (the same model as the ones by the workshop), harnessed in two pairs with the red-nosed one in front
+{ const sl = fields.sleigh, rein = mat(0xb3202a);            // eight reindeer in four pairs, red harness with gold bells, the red-nosed one leading
+  for (let r = 0; r < 4; r++) for (const sd of [-1, 1]) { const z = 2.9 + r * 1.75, d = reindeer(0, 0, 0, r === 3 && sd > 0); OBST.pop(); d.position.set(sd * 0.5, 0, z); d.scale.setScalar(0.86); sl.add(d);
+    d.userData.legs.forEach((lg, k) => { lg.rotation.x = (k === 0 || k === 3 ? 0.5 : -0.5) * ((r + (sd > 0 ? 1 : 0)) % 2 ? 1 : -1); }); d.userData.neck.rotation.x = 0.28; sl.userData.deer = (sl.userData.deer || []).concat(d);
+    add(sl, box(0.24, 0.05, 0.62, 0.02), rein, sd * 0.5, 1.08, z, { cast: false }); add(sl, ball(0.05), M.goldShiny, sd * 0.5, 0.78, z + 0.36, { cast: false }); }
+  for (const sd of [-1, 1]) add(sl, box(0.035, 0.035, 7.3, 0.01), M.goldShiny, sd * 0.5, 0.98, 5.0, { cast: false }); add(sl, box(0.05, 0.05, 7.6, 0.01), M.woodDark, 0, 0.7, 5.0, { cast: false });
+  spot(sl, 0, 2.2, 0.4, 0xffd27a, 9, 6); }
+// the baker stands behind the bakery counter, and the traveler can carry a mug of hot chocolate
+const BAKERY = [31.5, 41.5], baker = figure(mat(0xf4f6fa), mat(0xf4f6fa), false); baker.position.set(BAKERY[0] - 0.3, 0, BAKERY[1] + 0.3); folk.push(baker); add(baker.userData.body, box(0.4, 0.5, 0.05, 0.02), M.cream, 0, 0.6, 0.25); add(baker.userData.head, cyl(0.2, 0.24, 0.3, 14), M.white, 0, 0.72, 0);
+const mug = new THREE.Group(); mug.position.set(0, -0.36, 0.1); mug.visible = false; hero.userData.arms[1].add(mug); add(mug, cyl(0.08, 0.07, 0.15, 12), M.cream, 0, 0, 0); add(mug, cyl(0.07, 0.07, 0.01, 12), mat(0x5a3220), 0, 0.078, 0, { cast: false }); add(mug, new THREE.TorusGeometry(0.045, 0.014, 6, 10), M.cream, 0.09, 0, 0);
+const cocoa = { sips: 0, t: 0 };
+lamps.forEach(g => { add(g, new THREE.TorusGeometry(0.13, 0.05, 8, 16), M.green, 0, 1.25, 0, { rot: [Math.PI / 2, 0, 0] }); bow(g, 0, 1.2, 0.14, 0.8); });
+
+// Join the still pieces. This runs once, after the scenery is placed and before anything that moves is added.
+ground.userData.keep = true; millWheel.userData.snow.userData.live = true;
+// Still things are joined by map square, not all into one piece, so squares the camera cannot see are skipped entirely.
+const stillCells = new Map(), cellOf = (o) => { const k = Math.floor(o.position.x / 22) + ',' + Math.floor(o.position.z / 22); if (!stillCells.has(k)) { const g = new THREE.Group(); scene.add(g); stillCells.set(k, g); } return stillCells.get(k); };
+scene.children.slice().forEach(c => { if (c.isGroup ? (STILL.includes(c) && !lamps.includes(c) && c !== snowy || c.userData.gift) : c.isMesh && !c.userData.keep && !c.userData.live) cellOf(c).add(c); });
+bake(shop, true); bake(mill, true); bake(forge, true); stillCells.forEach(g => bake(g)); bake(snowy); lamps.forEach(g => bake(g)); bake(millWheel); bake(millWheel.userData.snow); bake(vane);
+
+// chimney smoke and falling snow
+const puffs = []; const puffMat = () => new THREE.MeshStandardMaterial({ color: 0xc4cee0, transparent: true, opacity: 0.7, roughness: 1 });
+const flakeGeo = new THREE.BufferGeometry(), FN = 500, fp = new Float32Array(FN * 3);
+for (let i = 0; i < FN; i++) { fp[i * 3] = rnd() * 34 - 6; fp[i * 3 + 1] = rnd() * 12; fp[i * 3 + 2] = rnd() * 30 - 6; }
+flakeGeo.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+const flakes = new THREE.Points(flakeGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.11, transparent: true, opacity: 0.95 })); scene.add(flakes);
+
+// ---------- walking ----------
+const keys = new Set(), DIR = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+let target = null, phase = 0, facing = 0;
+// ---------- things the traveler does while standing still ----------
+// Each gesture gets e (0 up to 1 and back to 0 over its length), the clock t, and the figure's parts.
+const GESTURES = {
+  wave:   { len: 2.4, pose: (e, t, u) => { u.arms[1].rotation.z = 2.75 * e + Math.sin(t * 11) * 0.32 * e; u.head.rotation.z = -0.12 * e; } },
+  look:   { len: 3.2, pose: (e, t, u, g) => { u.head.rotation.y = Math.sin(g * Math.PI * 2) * 0.95; u.head.rotation.x = -0.08 * e; } },
+  warm:   { len: 3.0, pose: (e, t, u) => { const rub = Math.sin(t * 14) * 0.07 * e; u.arms[0].rotation.x = -1.45 * e + rub; u.arms[1].rotation.x = -1.45 * e - rub; u.arms[0].rotation.z = 0.5 * e; u.arms[1].rotation.z = -0.5 * e; u.head.rotation.x = 0.28 * e; }, breath: true },
+  stretch:{ len: 2.6, pose: (e, t, u) => { u.arms[0].rotation.z = -2.85 * e; u.arms[1].rotation.z = 2.85 * e; u.body.rotation.x = -0.13 * e; u.head.rotation.x = -0.3 * e; u.body.position.y = 0.06 * e; } },
+  hat:    { len: 1.8, pose: (e, t, u) => { u.arms[1].rotation.x = -2.5 * e; u.arms[1].rotation.z = -0.35 * e; u.head.rotation.x = 0.26 * e; } },
+  stamp:  { len: 2.0, pose: (e, t, u) => { const a = Math.max(0, Math.sin(t * 9)), b = Math.max(0, -Math.sin(t * 9)); u.legs[0].rotation.x = -0.55 * a * e; u.legs[1].rotation.x = -0.55 * b * e; u.body.position.y = 0.03 * (a + b) * e; u.arms[0].rotation.z = 0.25 * e; u.arms[1].rotation.z = -0.25 * e; } }
+};
+const ORDER = ['look', 'warm', 'wave', 'stamp', 'hat', 'stretch'];
+const idle = { wait: 2.2, name: null, at: 0, amp: 0, next: 0, breath: 0 };
+function startGesture(name) { idle.name = name; idle.at = 0; idle.amp = 1; }
+const typing = e => /^(TEXTAREA|INPUT)$/.test(e.target.tagName);          // letters typed into an answer must not move the traveler
+addEventListener('keydown', e => { if (typing(e)) return; if (DIR[e.code]) { if (talk.lines) leaveTalk(); keys.add(e.code); target = null; e.preventDefault(); } });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+// ---------- zoom: 0 is far and high, 1 is close and low so you meet the traveler nearly face on ----------
+let zoomGoal = 0.38, zoom = 0.38;
+const setZoom = (v) => { zoomGoal = Math.max(0, Math.min(1, v)); };
+const el = renderer.domElement, touches = new Map(); let pinch = 0;
+el.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoomGoal - e.deltaY * 0.0012); }, { passive: false });
+addEventListener('keydown', e => { if (typing(e)) return; if (e.key === '+' || e.key === '=') setZoom(zoomGoal + 0.1); if (e.key === '-' || e.key === '_') setZoom(zoomGoal - 0.1); });
+document.getElementById('zin').addEventListener('click', () => setZoom(zoomGoal + 0.15));
+document.getElementById('zout').addEventListener('click', () => setZoom(zoomGoal - 0.15));
+const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+el.addEventListener('pointerdown', e => {
+  if (busy) return;
+  if (talk.lines) leaveTalk();                              // tapping the ground while someone is talking means you are walking off
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2) { pinch = spread(); target = null; return; }
+  if (touches.size > 2) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObject(ground)[0]; if (hit) target = hit.point.clone();
+});
+el.addEventListener('pointermove', e => {
+  if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2 && pinch) { const d = spread(); setZoom(zoomGoal + (d - pinch) * 0.004); pinch = d; }
+});
+const lift = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = 0; };
+addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+const near = (x, z, r) => folk.some(f => f.visible && Math.hypot(x - f.position.x, z - f.position.z) < r);
+const blocked = (x, z) => mode === 'in' ? cur.room.blocked(x - cur.group.position.x, z - cur.group.position.z) || near(x, z, 0.55) : OBST.some(o => Math.hypot(x - (o.who ? o.who.position.x : o.x), z - (o.who ? o.who.position.z : o.z)) < o.r) || BLOCKS.some(b => x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.z0 - 0.3 && z < b.z1 + 0.3) || near(x, z, 0.6) || land.inWater(x, z) || x < -31 || x > 58 || z < -25 || z > 49;
+
+const AO_SCALE = 0.5; let composer = null, bokeh = null, aoPass = null, shadowWait = 0, activeUntil = 0; const sunAt = new THREE.Vector3(1e6, 0, 0);
+try {
+  composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { samples: devicePixelRatio >= 2 ? 2 : 4, type: THREE.HalfFloatType }));
+  composer.addPass(new RenderPass(scene, camera));
+  const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); composer.addPass(ao); aoPass = ao; try { ao.updateGtaoMaterial({ samples: 8 }); ao.updatePdMaterial({ samples: 8 }); } catch (err) { /* older pass: keep its defaults */ }
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.5, 1.7));
+  bokeh = new BokehPass(scene, camera, { focus: 30, aperture: 0.00016, maxblur: 0.0075 }); composer.addPass(bokeh);
+  composer.addPass(new OutputPass());
+  document.querySelectorAll('.blur').forEach(e => e.remove());
+} catch (err) { console.warn('post-processing unavailable, drawing plain', err); composer = null; }
+function resize() { renderer.setSize(innerWidth, innerHeight); composer && composer.setSize(innerWidth, innerHeight);
+  if (aoPass) { const k = renderer.getPixelRatio() * AO_SCALE; aoPass.setSize(Math.round(innerWidth * k), Math.round(innerHeight * k)); }   // the soft corner shading is blurry by nature, so it is worked out at half size
+  camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < 700 ? 25 : 18; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+const look = hero.position.clone(); let last = performance.now(), t = 0, frames = 0;
+function step(fixed) {                                     // tests pass a fixed time step; the game uses the clock
+  const now = performance.now(), dt = typeof fixed === 'number' ? fixed : Math.min(0.05, (now - last) / 1000); last = now; t += dt; frames++;
+  if (busy || talk.lines) { keys.clear(); target = null; }
+  if (fly) {                                                 // free flight: the plane always moves forward, and you steer it
+    fly.t += dt; let sx = 0, sy = 0, turn = 0; keys.forEach(k => { sx += DIR[k][0]; sy += DIR[k][1]; });
+    const wrap = (d) => { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+    if (fly.land) { const L = fly.land; L.k = Math.min(1, L.k + dt / 4.6); const e = Math.min(1, L.k / 0.45), e2 = e * e * (3 - 2 * e), d0 = Math.max(0, (L.k - 0.35) / 0.65), d = d0 * d0 * (3 - 2 * d0);   // slow to a hover over the spot, then settle straight down
+      fly.x = L.x0 + (L.x - L.x0) * e2; fly.z = L.z0 + (L.z - L.z0) * e2; fly.h = L.h0 * (1 - d); fly.hGoal = fly.h; fly.turn *= 0.9; if (L.k >= 1 && !busy) endFlight(); }
+    else {
+      const out = fly.x < -29 || fly.x > 56 || fly.z < -23 || fly.z > 47;
+      if (out) turn = Math.max(-1.5, Math.min(1.5, wrap(Math.atan2(13 - fly.x, 12 - fly.z) - fly.yaw) * 2));
+      else if (sx) { turn = -sx * 1.5; target = null; }
+      else if (target) { const d = wrap(Math.atan2(target.x - fly.x, target.z - fly.z) - fly.yaw); turn = Math.max(-1.5, Math.min(1.5, d * 2)); if (Math.hypot(target.x - fly.x, target.z - fly.z) < 3) target = null; }
+      const up = fly.t < 2.6;                                  // it lifts straight up first, then tilts its rotors forward and goes
+      fly.speed += ((up ? 0 : 7) - fly.speed) * Math.min(1, dt * 1.1); fly.turn += ((up ? 0 : turn) - fly.turn) * Math.min(1, dt * 3); fly.yaw += fly.turn * dt;
+      fly.hGoal = Math.max(5, Math.min(12, fly.hGoal - sy * 4 * dt)); fly.h += (fly.hGoal - fly.h) * Math.min(1, dt * 1.2);
+      fly.x += Math.sin(fly.yaw) * fly.speed * dt; fly.z += Math.cos(fly.yaw) * fly.speed * dt;
+    }
+    fields.plane.rotation.order = 'YXZ'; fields.plane.position.set(fly.x, fly.h, fly.z); fields.plane.rotation.set((fly.h - fly.hGoal) * 0.04 * (fly.land ? 0 : 1), fly.yaw, -fly.turn * 0.35 * (fly.land ? 1 - fly.land.k : 1)); hero.position.set(fly.x, 0, fly.z);
+  }
+  flyK += ((fly || ending ? 1 : 0) - flyK) * Math.min(1, dt * 1.2); tiltK += ((fly && !fly.land && fly.t > 2.2 ? 1 : 0) - tiltK) * Math.min(1, dt * 1.6);
+  for (const pr of fields.props) { pr.tilt.rotation.x = tiltK * 1.45; if (fly) pr.spin.rotation.y += dt * 42 * pr.dir; }
+  fields.update(t, dt);
+  if (frames % 10 === 0 && mode === 'out' && !fly && !busy) for (const f of fields.list) if (!saved.fields.includes(f.id) && Math.hypot(hero.position.x - f.at[0], hero.position.z - f.at[1]) < f.r + 2.4) { saved.fields.push(f.id); keep(); showDone(); ring(saved.fields.length % 8); toast(`You found ${f.line}.`); break; }
+  const spark = (x, y, z, col, vy, life) => { const m = add(scene, ball(0.06), mat(col, { emissive: col, emissiveIntensity: 4 }), x, y, z, { cast: false }); m.userData = { a: life, vy }; sparks3.push(m); };
+  if (finale) {                                              // every habit visited: fireworks over the village
+    finale.t += dt;
+    if (Math.random() < dt * 1.6) { const fx = look.x + (Math.random() - 0.5) * 16, fz = look.z - 4 + (Math.random() - 0.5) * 8, fy = 4 + Math.random() * 3, col = [0xff5a4a, 0x5ad88a, 0xffd36a, 0x5aa8ff, 0xff8ad0][Math.floor(Math.random() * 5)]; for (let k = 0; k < 16; k++) spark(fx + Math.cos(k * 0.39) * 0.9 * Math.random(), fy + Math.sin(k * 0.39) * 0.9, fz + (Math.random() - 0.5) * 0.9, col, (Math.random() - 0.3) * 1.2, 1 + Math.random()); ring(Math.floor(Math.random() * 8)); }
+    if (finale.t > 14) finale = null;
+  }
+  if (ending) {                                              // the last ride: the sleigh climbs away from the airstrip with you aboard
+    const sl = fields.sleigh; if (!ending.done) ending.t += dt; const e = ending.t, L = endCurve.getLength(), sDist = e < 2.6 ? e * e * 0.85 : 5.75 + (e - 2.6) * 9.5, u = Math.min(0.999, sDist / L);   // a run along the strip, one full circle over the village, then away
+    const p = endCurve.getPointAt(u), tg = endCurve.getTangentAt(u), tg2 = endCurve.getTangentAt(Math.min(0.999, u + 0.01)), yaw = Math.atan2(tg.x, tg.z); let dy = Math.atan2(tg2.x, tg2.z) - yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
+    const up = Math.max(0, Math.min(1, (sDist - 6) / 22)), away = Math.max(0, (u - 0.8) / 0.2), hgt = 8.5 * up * up * (3 - 2 * up) + away * away * 12;
+    sl.position.set(p.x, hgt, p.z); sl.rotation.order = 'YXZ'; sl.rotation.set(-(up < 1 ? 0.22 * Math.sin(up * Math.PI) : 0) - away * 0.25, yaw, Math.max(-0.3, Math.min(0.3, -dy * 6))); hero.position.set(p.x, 0, p.z);
+    (sl.userData.deer || []).forEach((d, i) => d.userData.legs.forEach((lg, k) => { lg.rotation.x = Math.sin(t * 11 + i * 0.8 + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.7; }));
+    for (let q = 0; q < 2; q++) if (Math.random() < dt * 26) spark(sl.position.x - Math.sin(yaw) * 1.6 + (Math.random() - 0.5) * 0.9, sl.position.y + 0.1 + Math.random() * 0.5, sl.position.z - Math.cos(yaw) * 1.6 + (Math.random() - 0.5) * 0.9, [0xffe08a, 0xffffff, 0xffc23a][q + (Math.random() < 0.3 ? 1 : 0)], -0.3, 1.8 + Math.random());
+    if ((u >= 0.995 || ending.skip) && !ending.done) { ending.done = true; showEnd(); }
+  }
+  let vx = 0, vz = 0; keys.forEach(k => { vx += DIR[k][0]; vz += DIR[k][1]; });
+  if (!vx && !vz && target) { const dx = target.x - hero.position.x, dz = target.z - hero.position.z, d = Math.hypot(dx, dz); if (d < 0.12) target = null; else { vx = dx / d; vz = dz / d; } }
+  if (fly || ending) vx = vz = 0;
+  if (riding) {                                              // on the sled you glide: it is slow to start and slow to stop
+    const d0 = Math.hypot(vx, vz) || 1; ride.x += (vx / d0 * 6.4 - ride.x) * Math.min(1, dt * 1.8); ride.z += (vz / d0 * 6.4 - ride.z) * Math.min(1, dt * 1.8);
+    const nx = hero.position.x + ride.x * dt, nz = hero.position.z + ride.z * dt;
+    if (!blocked(nx, hero.position.z)) hero.position.x = nx; else ride.x *= -0.2; if (!blocked(hero.position.x, nz)) hero.position.z = nz; else ride.z *= -0.2;
+    const sp = Math.hypot(ride.x, ride.z); if (sp > 0.4) { let d = Math.atan2(ride.x, ride.z) - facing; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; facing += d * Math.min(1, dt * 6); }
+    if (target && Math.hypot(target.x - hero.position.x, target.z - hero.position.z) < 0.6) target = null;
+    rideObj.position.copy(hero.position); rideObj.rotation.y = facing; vx = vz = 0; idle.wait = 2.2; idle.name = null;
+  }
+  const l = Math.hypot(vx, vz), u = hero.userData;
+  if (l > 0) {
+    vx /= l; vz /= l;
+    if (mode === 'out' && !riding && !busy && vz < -0.5) {     // walk up to a door and keep going: you step inside, with no button to press
+      const hx = hero.position.x, hz = hero.position.z, pd = places.find(pl => pl.room && Math.abs(hx - pl.group.position.x - pl.door[0]) < 0.6 && hz - pl.group.position.z < pl.door[1] + 0.15 && hz - pl.group.position.z > pl.door[1] - 1.0);
+      enterPush = pd ? enterPush + dt : 0; if (pd && enterPush > 0.22) { enterPush = 0; goInside(pd); }
+    } else enterPush = 0;
+    const nx = hero.position.x + vx * 3.4 * dt, nz = hero.position.z + vz * 3.4 * dt, ox = hero.position.x, oz = hero.position.z;
+    if (!blocked(nx, hero.position.z)) hero.position.x = nx; if (!blocked(hero.position.x, nz)) hero.position.z = nz;
+    if (target && Math.hypot(hero.position.x - ox, hero.position.z - oz) < 0.004) target = null;
+    let want = Math.atan2(vx, vz), d = want - facing; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; facing += d * Math.min(1, dt * 12);
+    phase += dt * 11;
+    if (mode === 'out' && (stepLen += 3.4 * dt) > 0.42) {    // footprints in the snow
+      stepLen = 0; const f = prints[printAt++ % prints.length], side = printAt % 2 ? 0.12 : -0.12;
+      f.position.set(hero.position.x + Math.cos(facing) * side, 0.014, hero.position.z - Math.sin(facing) * side); f.rotation.z = facing; f.userData.life = 14; f.visible = true;
+    }
+  } else phase *= 0.8;
+  const sw = Math.sin(phase) * (l > 0 ? 0.7 : 0);
+  hero.rotation.y = facing; u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw; u.arms[0].rotation.x = -sw * 0.8; u.arms[1].rotation.x = sw * 0.8;
+  u.arms[0].rotation.z = u.arms[1].rotation.z = 0; u.head.rotation.set(0, 0, 0); u.body.rotation.x = 0;
+  u.body.position.y = l > 0 ? Math.abs(Math.sin(phase)) * 0.07 : 0;
+  u.body.scale.y = 1 + (l > 0 ? 0 : Math.sin(t * 2.1) * 0.012);                        // breathing
+  if (l > 0) { idle.wait = 2.2; idle.amp += (0 - idle.amp) * Math.min(1, dt * 14); if (idle.amp < 0.03) idle.name = null; }
+  else if (!idle.name) { idle.wait -= dt; if (idle.wait <= 0) startGesture(ORDER[idle.next++ % ORDER.length]); }
+  if (idle.name) {
+    const G = GESTURES[idle.name]; if (l === 0) idle.at += dt;
+    const g = Math.min(1, idle.at / G.len), e = Math.min(1, Math.sin(g * Math.PI) * 1.9) * idle.amp;   // ease in, hold, ease out
+    G.pose(e, t, u, g);
+    if (G.breath && l === 0 && e > 0.8 && (idle.breath -= dt) <= 0) {                   // a visible breath on cold hands
+      idle.breath = 0.5; const f = new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing));
+      const p = add(scene, ball(0.2), puffMat(), hero.position.x + f.x * 0.42, 1.12, hero.position.z + f.z * 0.42, { cast: false }); p.scale.setScalar(0.22); p.userData.a = 0.55; puffs.push(p);
+    }
+    if (g >= 1) { idle.name = null; idle.wait = 1.6 + Math.random() * 2.2; }
+  }
+  if (mug.visible) {                                         // a mug in hand: held out in front, and sipped whenever you stand still
+    cocoa.t = l === 0 && !talk.lines && mode === 'out' ? cocoa.t + dt : Math.min(cocoa.t, 0); const sip = cocoa.t > 2.2 ? Math.min(1, Math.sin(Math.min(1, (cocoa.t - 2.2) / 1.5) * Math.PI) * 1.6) : 0;
+    u.arms[1].rotation.x = -1.0 - sip * 1.25; u.arms[1].rotation.z = -0.25 * sip; u.head.rotation.x = -0.3 * sip;
+    if (cocoa.t > 3.7) { cocoa.t = 0; cocoa.sips--; const f = new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing)), p = add(scene, ball(0.2), puffMat(), hero.position.x + f.x * 0.4, 1.2, hero.position.z + f.z * 0.4, { cast: false }); p.scale.setScalar(0.24); p.userData.a = 0.6; puffs.push(p);
+      if (cocoa.sips <= 0) { mug.visible = false; toast('You finished your hot chocolate. Warm all the way down.'); } }
+  }
+  if (riding) { u.legs[0].rotation.x = u.legs[1].rotation.x = -1.45; u.body.position.y = -0.2; u.body.rotation.x = -0.12 - Math.min(0.2, Math.hypot(ride.x, ride.z) * 0.03); }
+  for (const f of prints) if (f.visible) { f.userData.life -= dt; f.material.opacity = Math.min(0.5, f.userData.life / 5 * 0.5); if (f.userData.life <= 0) f.visible = false; }
+  const moving = l > 0 || (riding && Math.hypot(ride.x, ride.z) > 1);
+  if (mode === 'out' && moving) for (const o of OBST) if (o.tree && t > o.next && Math.hypot(hero.position.x - o.x, hero.position.z - o.z) < o.r + 0.5) {   // brush a tree and snow slides off it
+    o.next = t + 3; for (let k = 0; k < 9; k++) { const a = Math.random() * 6.28, r = o.r * (0.3 + Math.random() * 0.8), m = add(scene, ball(0.09 + Math.random() * 0.08), puffMat(), o.x + Math.cos(a) * r, o.tree * (0.5 + Math.random() * 0.5), o.z + Math.sin(a) * r, { cast: false }); m.material.color.set(0xffffff); m.userData = { a: 1, vy: -0.5 - Math.random() }; dust.push(m); }
+  }
+  for (let i = dust.length - 1; i >= 0; i--) { const p = dust[i]; p.userData.vy -= dt * 4; p.position.y += p.userData.vy * dt; p.userData.a -= dt * 0.9; p.material.opacity = Math.max(0, p.userData.a) * 0.9; if (p.userData.a <= 0 || p.position.y < 0.05) { scene.remove(p); p.material.dispose(); dust.splice(i, 1); } }
+  { const dS = Math.hypot(hero.position.x - snowy.position.x, hero.position.z - snowy.position.z), us = snowy.userData;   // the snowman turns to you and tips its hat
+    us.tip += ((dS < 2.6 && mode === 'out' ? 1 : 0) - us.tip) * Math.min(1, dt * 4); us.hat.rotation.z = -0.75 * us.tip * (0.75 + 0.25 * Math.sin(t * 3));
+    if (dS < 5) { let d = Math.atan2(hero.position.x - snowy.position.x, hero.position.z - snowy.position.z) - snowy.rotation.y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; snowy.rotation.y += d * Math.min(1, dt * 2); } }
+  vane.rotation.y = Math.sin(t * 0.45) * 1.3 + Math.sin(t * 1.7) * 0.25;
+  chimGlow.visible = forge.userData.lit; chimGlow.material.emissiveIntensity = 2.6 + Math.sin(t * 8) * 0.8;
+  if (forge.userData.lit && mode === 'out' && Math.random() < dt * 7) { const m = add(scene, ball(0.045), mat(0xffd08a, { emissive: 0xff9a2a, emissiveIntensity: 4 }), forge.position.x + 0.95 + (Math.random() - 0.5) * 0.3, 5.9, forge.position.z - 0.75, { cast: false }); m.userData = { a: 1.3, vy: 1.6 + Math.random(), up: true }; sparks3.push(m); }
+  for (let i = sparks3.length - 1; i >= 0; i--) { const p = sparks3[i]; p.position.y += p.userData.vy * dt; p.position.x += Math.sin(t * 5 + i) * dt * 0.5; p.userData.a -= dt; if (p.userData.a <= 0) { scene.remove(p); p.material.dispose(); sparks3.splice(i, 1); } }
+  finds.forEach((f, i) => { if (!f.g.visible) return; f.star.position.y = 0.55 + Math.sin(t * 2.4 + i) * 0.07; f.star.rotation.y = t * 2 + i; f.star.material.emissiveIntensity = 2 + Math.sin(t * 5 + i * 2) * 1.2; });
+  carry.rotation.y = Math.sin(t * 2) * 0.05;
+  { let who = null, best = 3.2; if (mode === 'out' && !busy && !talk.lines && !fly) for (const pl of places) { const d = hero.position.distanceTo(pl.who.position); if (d < best) { best = d; who = pl; } }   // a villager greets you as you come near
+    if (who) { const v = hailAt.copy(who.who.position); v.y += 1.95; v.project(camera); const fv = favor(who), text = fv === 'give' ? 'Is that for me?' : fv === 'ask' ? 'Could you do me a favor?' : saved.met[who.id] ? who.hab.hailBack : who.hab.hail;
+      if (hailEl.textContent !== text) hailEl.textContent = text; const hx = Math.round((v.x * 0.5 + 0.5) * innerWidth), hy = Math.round((-v.y * 0.5 + 0.5) * innerHeight);
+      if (hx !== hailAt.px || hy !== hailAt.py) { hailAt.px = hx; hailAt.py = hy; hailEl.style.left = hx + 'px'; hailEl.style.top = hy + 'px'; } }
+    if (hailEl.hidden !== !who) hailEl.hidden = !who; }
+  folk.forEach((f, i) => { f.userData.body.position.y = Math.sin(t * 2.4 + i * 2) * 0.02; if (f.position.distanceTo(hero.position) < 7) f.rotation.y = Math.atan2(hero.position.x - f.position.x, hero.position.z - f.position.z); });
+
+  if (mode === 'out') for (const pl of places) if (pl.chimney && pl.smokes() && pl.group.position.distanceToSquared(look) < 1100 && Math.random() < dt * 5) { const p = add(scene, ball(0.2), puffMat(), pl.group.position.x + pl.chimney[0], pl.chimney[1], pl.group.position.z + pl.chimney[2], { cast: false }); p.userData.a = 1; puffs.push(p); }
+  millWheel.userData.speed += ((saved.systems ? 0.9 : 0) - millWheel.userData.speed) * Math.min(1, dt * 0.8); millWheel.rotation.z -= millWheel.userData.speed * dt;
+  forgeFire.power = forge.userData.lit ? 5 + Math.sin(t * 10) * 0.6 : 0;
+  for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.position.y += dt * 0.7; p.position.x += dt * 0.25; p.scale.multiplyScalar(1 + dt * 0.5); p.userData.a -= dt * 0.22; p.material.opacity = Math.max(0, p.userData.a) * 0.7; if (p.userData.a <= 0) { scene.remove(p); p.material.dispose(); puffs.splice(i, 1); } }
+  const a = flakeGeo.attributes.position; for (let i = 0; i < FN; i++) { a.array[i * 3 + 1] -= dt * (0.8 + (i % 5) * 0.2); a.array[i * 3] += Math.sin(t + i) * dt * 0.2; if (a.array[i * 3 + 1] < 0) a.array[i * 3 + 1] = 12; } a.needsUpdate = true; flakes.position.set(look.x - 11, 0, look.z - 9);
+  lamps.forEach((g, i) => { const u3 = g.userData; u3.k += ((u3.on ? 1 : 0) - u3.k) * Math.min(1, dt * 3); const by = Math.hypot(hero.position.x - g.position.x, hero.position.z - g.position.z) < 2.3 ? 1 : 0; u3.by = (u3.by || 0) + (by - (u3.by || 0)) * Math.min(1, dt * 5);
+    u3.light.power = u3.k * (4 + u3.by * 3 + Math.sin(t * 9 + i * 2) * 0.5 + Math.sin(t * 23 + i) * 0.3) + (1 - u3.k) * u3.by * (0.5 + 0.5 * Math.sin(t * 17 + i)); u3.glass.emissiveIntensity = 0.06 + 1.34 * u3.k + u3.by * (0.5 + (1 - u3.k) * 0.35 * Math.sin(t * 17 + i)); });
+
+  BULBS.forEach((m, i) => { m.emissiveIntensity = 2.2 + Math.sin(t * 2.6 + i * 1.7) * 1.6; });
+  xtree.star.rotation.y = t * 0.8;
+  deer.forEach((d, i) => {
+    const u2 = d.userData, s0 = u2.seed, graze = Math.max(0, Math.sin(t * 0.35 + s0)) ** 3;       // now and then the head goes down to the snow
+    const hx = hero.position.x - d.position.x, hz = hero.position.z - d.position.z, hd = Math.hypot(hx, hz), sees = hd < 4.5 && mode === 'out';
+    u2.see = (u2.see || 0) + ((sees ? 1 : 0) - (u2.see || 0)) * Math.min(1, dt * 3);                 // a reindeer lifts its head and watches you when you come close
+    let lk = Math.atan2(hx, hz) - d.rotation.y; while (lk > Math.PI) lk -= 6.283; while (lk < -Math.PI) lk += 6.283; lk = Math.max(-1.3, Math.min(1.3, lk));
+    u2.neck.rotation.x = ((u2.walk && u2.walk.wait <= 0 ? 0.25 : 0.4 + graze * 1.0) + Math.sin(t * 1.3 + s0) * 0.04) * (1 - u2.see) + 0.12 * u2.see;
+    u2.head.rotation.x = -graze * 0.4 * (1 - u2.see); u2.head.rotation.y = Math.sin(t * 0.6 + s0 * 2) * 0.35 * (1 - graze) * (1 - u2.see) + lk * u2.see;
+    if (u2.walk && sees && hd > 2) { u2.walk.wait = 0; u2.walk.follow = true; } else if (u2.walk) u2.walk.follow = false;                      // the loose one wanders over to you
+    u2.ears.forEach((e, k) => { e.rotation.x = Math.max(0, Math.sin(t * 5 + s0 + k)) ** 8 * 0.7; });
+    if (!u2.walk) { u2.legs[i % 4].rotation.x = -(Math.max(0, Math.sin(t * 0.9 + s0)) ** 10) * 0.5; return; }   // harnessed deer paw the snow
+    const wk = u2.walk; wk.wait -= dt;
+    if (wk.wait > 0) { u2.legs.forEach(l => l.rotation.x *= 0.85); return; }
+    if (sees && hd <= 2) { u2.legs.forEach(l => l.rotation.x *= 0.85); return; }
+    const goal = wk.follow ? hero.position : roverPath[wk.leg], dx = goal.x - d.position.x, dz = goal.z - d.position.z, dd = Math.hypot(dx, dz);
+    if (dd < 0.1) { wk.leg = 1 - wk.leg; wk.wait = 5 + Math.random() * 5; return; }
+    d.position.x += dx / dd * dt * 0.8; d.position.z += dz / dd * dt * 0.8; wk.phase += dt * 6;
+    let turnTo = Math.atan2(dx, dz) - d.rotation.y; while (turnTo > Math.PI) turnTo -= 6.283; while (turnTo < -Math.PI) turnTo += 6.283; d.rotation.y += turnTo * Math.min(1, dt * 3);
+    u2.legs.forEach((l, k) => { l.rotation.x = Math.sin(wk.phase + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.45; });
+  });
+  // inside, the camera stops following the traveler and frames the whole room, leaving space for the panel
+  const wide = innerWidth > 720 && panelOpen, free = wide ? 1 - 412 / innerWidth : 1, half = Math.tan(camera.fov * Math.PI / 360);
+  const rm = cur.room, at = cur.group.position;
+  const inDist = Math.max(panelOpen ? 15 : 23, (rm.width + 1.3) / (2 * half * camera.aspect * free));
+  roomAt.set(at.x + rm.center[0] + (wide ? (1 - free) * inDist * half * camera.aspect : 0), 0, at.z + (wide ? 0.15 : 0.8 * inDist * half));   // on a phone the panel covers the lower half, so the room moves up
+  look.lerp(mode === 'in' ? roomAt : hero.position, Math.min(1, dt * 5));
+  zoom += (zoomGoal - zoom) * Math.min(1, dt * 6); inK += ((mode === 'in' ? 1 : 0) - inK) * Math.min(1, dt * 4);
+  const ez = zoom * zoom * (3 - 2 * zoom), dOut = 48 - 39.5 * ez + flyK * 9, pOut = (60 - 48 * ez) * Math.PI / 180;   // far and steep, or close and low
+  const dist = dOut + (inDist - dOut) * inK, pitch = pOut + (33 * Math.PI / 180 - pOut) * inK;
+  camera.position.set(look.x, 0.9 + Math.sin(pitch) * dist, look.z + Math.cos(pitch) * dist); camera.lookAt(look.x, (0.8 + 0.4 * ez) * (1 - inK) + 1.0 * inK + flyK * 4.5, look.z - 2.0 * (1 - ez) * (1 - inK));
+  if (mode === 'in') { rm.update(dt); const lx = hero.position.x - at.x, lz = hero.position.z - at.z; if (!busy && visit && rm.atDoor(lx, lz)) visit.close(false); }
+  nightNow += ((mode === 'in' ? rm.nightK() : 0) - nightNow) * Math.min(1, dt * 6); const nk = nightNow;                                  // the night of a test darkens everything
+  sun.intensity = 2.5 * (1 - 0.9 * nk); hemi.intensity = 0.55 * (1 - 0.72 * nk); scene.background.copy(DAY_SKY).lerp(NIGHT_SKY, nk); scene.fog.color.copy(scene.background);
+  refreshAct();
+  scene.fog.near = dist + 12; scene.fog.far = dist + 46;
+  // Shadows cover only what the camera can see, and are redrawn often while things move and seldom while they rest.
+  const reach = Math.max(9, Math.min(24, dist * 0.42 + 5)), sc = sun.shadow.camera;
+  if (Math.abs(reach - sc.right) > 0.6) { sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.updateProjectionMatrix(); shadowWait = 0; }
+  const busyNow = moving || mode === 'in' || Math.abs(zoomGoal - zoom) > 0.01 || look.distanceToSquared(sunAt) > 0.0004;
+  if (--shadowWait <= 0) { sun.position.set(look.x - 13, 11, look.z + 8); sun.target.position.copy(look); sunAt.copy(look); sun.shadow.needsUpdate = true; shadowWait = busyNow ? 2 : 10; }
+  if (busyNow && mode === 'out') activeUntil = performance.now() + 1500;   // inside, the panel is the focus, so the room draws at the calmer rate
+  lightPool(dt, look);
+  places.forEach((pl, i) => { if (pl.sign) pl.sign.userData.swing.rotation.z = Math.sin(t * 1.1 + i * 1.9) * 0.022; });
+  if (santaGo !== null && mode === 'in') santa.position.z += (cur.group.position.z + santaGo - santa.position.z) * Math.min(1, dt * 2.5);
+  villageTick(dt); life.update(dt, t, look, mode === 'in'); vmap.update();
+  if (film) { film.k += ((film.on ? 1 : 0) - film.k) * Math.min(1, dt * 5); film.g.scale.y = Math.max(0.001, film.k); film.g.visible = film.k > 0.02; if (film.draw && film.on) film.draw(film.v.currentTime); }
+  if (bokeh) { bokeh.uniforms.focus.value = camera.position.distanceTo(look); bokeh.uniforms.aperture.value = 0.00016 * Math.min(1.2, Math.max(0.35, dist / 30)); }
+  composer ? composer.render() : renderer.render(scene, camera);
+}
+// ---------- pacing: draw fast while something is happening, slower while it rests, and step the extras down on a slow machine ----------
+const QUALITY = [                                         // 3 is everything; lower levels only trim the extra passes and sharpness
+  { pr: 1, ao: false, blur: false }, { pr: 1.25, ao: false, blur: true }, { pr: 1.5, ao: true, blur: true }, { pr: 2, ao: true, blur: true }];
+let quality = 3; try { const q = +sessionStorage.getItem('village3d-q'); if (q >= 0 && q <= 3 && sessionStorage.getItem('village3d-q') !== null) quality = q; } catch { /* no storage */ }
+function setQuality(q) {
+  quality = Math.max(0, Math.min(3, q)); const Q = QUALITY[quality], pr = Math.min(Q.pr, devicePixelRatio);
+  renderer.setPixelRatio(pr); if (composer) { composer.setPixelRatio(pr); if (aoPass) aoPass.enabled = Q.ao; if (bokeh) bokeh.enabled = Q.blur; } resize(); shadowWait = 0;
+  try { sessionStorage.setItem('village3d-q', quality); } catch { /* no storage */ }
+  document.getElementById('gfx').textContent = 'Picture: ' + ['lightest', 'light', 'balanced', 'full'][quality];
+}
+document.getElementById('gfx').addEventListener('click', e => { e.stopPropagation(); setQuality(quality === 0 ? 3 : quality - 1); });   // the player can also choose: full, balanced, light, lightest
+setQuality(quality);
+let lastDraw = 0, slowFrames = 0, counted = 0, settle = 150, drawn = 0, skipped = 0;
+renderer.setAnimationLoop((now) => {
+  const active = now < activeUntil || busy, gapWanted = active ? 1000 / 60 : 1000 / 30;
+  if (now - lastDraw < gapWanted - 2) { skipped++; return; }
+  const gap = now - lastDraw; lastDraw = now; drawn++; step();
+  if (settle > 0) { settle--; return; }                   // the first seconds are busy loading, so they do not count
+  if (gap < 250) { counted++; if (gap > gapWanted * 1.45) slowFrames++; }
+  if (counted >= 90) { if (slowFrames > 45 && quality > 0) { setQuality(quality - 1); settle = 60; } counted = slowFrames = 0; }
+});
+const NOTE = { C3: 130.81, D3: 146.83, F3: 174.61, G3: 196, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46 };
+const TUNES = [
+  { name: 'Silent Night', beat: 0.72, bar: 3,
+    mel: 'G4 1.5,A4 .5,G4 1,E4 3,G4 1.5,A4 .5,G4 1,E4 3,D5 2,D5 1,B4 3,C5 2,C5 1,G4 3,A4 2,A4 1,C5 1.5,B4 .5,A4 1,G4 1.5,A4 .5,G4 1,E4 3,A4 2,A4 1,C5 1.5,B4 .5,A4 1,G4 1.5,A4 .5,G4 1,E4 3,D5 2,D5 1,F5 1.5,D5 .5,B4 1,C5 3,E5 3,C5 1.5,G4 .5,E4 1,G4 1.5,F4 .5,D4 1,C4 3',
+    bass: 'C3 C3 C3 C3 G3 G3 C3 C3 F3 F3 C3 C3 F3 F3 C3 C3 G3 G3 C3 C3 C3 G3 C3' },
+  { name: 'Jingle Bells', beat: 0.46, bar: 4,
+    mel: 'E4 1,E4 1,E4 2,E4 1,E4 1,E4 2,E4 1,G4 1,C4 1.5,D4 .5,E4 4,F4 1,F4 1,F4 1.5,F4 .5,F4 1,E4 1,E4 1,E4 .5,E4 .5,E4 1,D4 1,D4 1,E4 1,D4 2,G4 2,E4 1,E4 1,E4 2,E4 1,E4 1,E4 2,E4 1,G4 1,C4 1.5,D4 .5,E4 4,F4 1,F4 1,F4 1.5,F4 .5,F4 1,E4 1,E4 1,E4 .5,E4 .5,G4 1,G4 1,F4 1,D4 1,C4 4',
+    bass: 'C3 C3 C3 C3 F3 C3 D3 G3 C3 C3 C3 C3 F3 C3 G3 C3' }
+];
+const music = { on: false, ctx: null, out: null, timer: 0, tune: 0 };
+function chime(freq, when, len, vol) {                       // one music-box note: a soft bell that rings out
+  const c = music.ctx, g = c.createGain(); g.connect(music.out);
+  g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(vol, when + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, when + len);
+  [[1, 1], [2, 0.3], [3, 0.08]].forEach(([mult, amt]) => { const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.value = freq * mult; og.gain.value = amt; o.connect(og).connect(g); o.start(when); o.stop(when + len + 0.05); });
+}
+function playTune() {
+  if (!music.on) return; const T = TUNES[music.tune++ % TUNES.length]; let t = music.ctx.currentTime + 0.25, total = 0;
+  T.mel.split(',').forEach(n => { const [name, b] = n.trim().split(' '); chime(NOTE[name] * 2, t + total * T.beat, Math.max(1.3, +b * T.beat * 1.6), 0.16); total += +b; });
+  T.bass.split(' ').forEach((name, i) => { chime(NOTE[name], t + i * T.bar * T.beat, T.bar * T.beat * 1.2, 0.12); chime(NOTE[name] * 3, t + (i * T.bar + 1) * T.beat, T.beat * 2, 0.035); });
+  music.timer = setTimeout(playTune, (total * T.beat + 3.5) * 1000);
+}
+function setMusic(on) {
+  music.on = on; const b = document.getElementById('music'); b.textContent = on ? '♪ Music on' : '♪ Music off'; b.setAttribute('aria-pressed', on);
+  clearTimeout(music.timer);
+  if (!on) { if (music.out) music.out.gain.setTargetAtTime(0, music.ctx.currentTime, 0.15); return; }
+  try {
+    if (!music.ctx) {
+      music.ctx = new (window.AudioContext || window.webkitAudioContext)(); music.out = music.ctx.createGain();
+      const lp = music.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800;
+      const echo = music.ctx.createDelay(); echo.delayTime.value = 0.31; const fb = music.ctx.createGain(); fb.gain.value = 0.22;
+      music.out.connect(lp); lp.connect(music.ctx.destination); lp.connect(echo); echo.connect(fb); fb.connect(echo); fb.connect(music.ctx.destination);
+    }
+    music.ctx.resume(); music.out.gain.cancelScheduledValues(music.ctx.currentTime); music.out.gain.setTargetAtTime(0.5, music.ctx.currentTime, 0.2); playTune();
+  } catch (err) { console.warn('no sound available', err); }
+}
+document.getElementById('music').addEventListener('click', e => { e.stopPropagation(); setMusic(!music.on); });
+// browsers only allow sound after a tap or key press, so the music starts with the first one
+let firstTouch = true; const begin = e => { if (firstTouch && e.target.id !== 'music') { firstTouch = false; setMusic(true); } };
+addEventListener('pointerdown', begin); addEventListener('keydown', begin);
+// ---------- going inside, talking, and what happens after the visit ----------
+const SAVE = 'village3d', $ = id => document.getElementById(id);
+const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE)) || {}; } catch { return {}; } })();
+const keep = () => { try { localStorage.setItem(SAVE, JSON.stringify(saved)); } catch { /* private window: play on without saving */ } };
+// One entry for each building you can enter. Each has its model, its room, its villager and its own reward for the village.
+const places = [
+  { id: 'experimentation', group: shop, sign, roof: shopBoard, who: wren, room: buildWorkshopRoom(ctx3), chimney: [1.2, 5.3, -0.35], smokes: () => true,
+    reward(now) {                                          // the path lamps come on, one by one
+      const order = lamps.slice().sort((a, b) => a.position.distanceTo(shop.position) - b.position.distanceTo(shop.position));
+      order.forEach((g, i) => now ? (g.userData.on = true, g.userData.k = 1) : setTimeout(() => { g.userData.on = true; if (i < 12) ring(i); }, i < 12 ? 500 + i * 480 : 5800 + (i - 12) * 90));
+    } },
+  { id: 'systems', group: mill, sign: millSign, roof: millBoard, who: odo, room: buildMillRoom(ctx3), chimney: [0.9, 5.3, -0.45], smokes: () => true,
+    reward(now) { millWheel.userData.snow.visible = false; if (now) millWheel.userData.speed = 0.9; else [0, 1, 2].forEach(i => setTimeout(() => ring(i * 2), 500 + i * 520)); } },   // the great wheel turns again
+  { id: 'resourcefulness', group: forge, sign: forgeSign, roof: forgeBoard, who: tam, room: buildForgeRoom(ctx3), chimney: [0.95, 6.0, -0.75], smokes: () => forge.userData.lit,
+    reward(now) { forge.userData.lit = true; forge.userData.onLoad(); if (!now) [0, 1, 2].forEach(i => setTimeout(() => ring(4 - i * 2), 400 + i * 300)); } }                    // the forge fire burns bright
+];
+places.forEach(pl => { pl.door = [0, 2.3]; pl.awake = true; pl.live = []; });
+for (const e of extra) places.push({ id: e.id, group: e.group, sign: null, roof: null, who: e.who, room: null, meta: e.meta, site: e.site, door: [e.meta.door[0], Math.max(e.meta.door[1] + 1.0, ...e.meta.blocks.filter(b => b[0] < e.meta.door[0] && b[1] > e.meta.door[0]).map(b => b[3] + 0.5))], chimney: e.meta.chimney, awake: false, live: [], smokes() { return this.awake; }, reward() {} });
+places.forEach(pl => { pl.hab = HABITS[pl.id]; pl.home = pl.who.position.clone(); if (pl.room) { pl.room.group.position.copy(pl.group.position); pl.room.group.visible = false; scene.add(pl.room.group); } });
+// A place far from the traveler is only a villager on the snow. Its model, sign and roof board are fetched as you come near.
+function wake(pl) {
+  pl.awake = true; const m = pl.meta, h = pl.hab; settle = Math.max(settle, 150);                      // fetching a model is a one-time hitch: it must not be mistaken for a slow machine
+  const model = building(`assets/${pl.site.glb}.glb?v=3`, [m.door[0], 1.4, m.door[1] + 0.5, 5]); model.userData.onLoad = () => { settle = Math.max(settle, 90); shadowWait = 0; }; pl.group.add(model);
+  pl.sign = hangingSign(h.place.owner, h.place.lines, m.sign[0], m.sign[1], m.sign[2], m.style); pl.group.add(pl.sign); pl.sign.userData.setDone(!!saved[pl.id]);
+  pl.roof = ridgeBoard(h.name, m.style, m.board[3], m.board[4]); pl.roof.position.set(m.board[0], m.board[1], m.board[2]); pl.group.add(pl.roof); pl.roof.userData.setDone(!!saved[pl.id]);
+  const DT = { 'Curiosity': [0xc24a30, 0xf4e6d6], 'Connections': [0x4f79b4, 0xe4ecf6], 'Creating Value': [0xc9973a, 0xf6eccf] }[pl.site.district];
+  const FL = { observatory: 1, lighthouse: 1, watchpost: 1, belltower: 1, stoneworks: 1, library: 2, inn: 2, hall: 2 }[pl.site.glb];
+  pl.room = buildPlainRoom(ctx3, { tint: DT[0], wall: DT[1], seed: 11 + places.indexOf(pl), kind: pl.id, say: (q) => toast(q), floor: FL === 1 ? { flags: true, floorA: 0x8c95a8, floorB: 0x7e889c } : FL === 2 ? { floorA: 0x7a5127, floorB: 0x6e4722 } : null }); pl.room.group.position.copy(pl.group.position); pl.room.group.visible = false; scene.add(pl.room.group);
+  for (const lv of m.live) {                               // the one piece of each building that moves or glows
+    const g = new THREE.Group(); g.position.set(...lv.at); g.userData.live = true; pl.group.add(g); const it = { kind: lv.kind, g };
+    if (lv.kind === 'beam') { it.light = spot(pl.group, lv.at[0], lv.at[1], lv.at[2] + 1.2, 0xfff0b0, 12, 8); for (const k of [0, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.75, 6, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide })); c.rotation.z = Math.PI / 2 * (k ? 1 : -1); c.position.x = (k ? -1 : 1) * 3.0; g.add(c); } }
+    if (lv.kind === 'fire') { it.light = spot(pl.group, lv.at[0], lv.at[1] + 0.3, lv.at[2], 0xff8a3a, 9, 6); it.glow = add(g, ball(0.34), mat(0xff8a3a, { emissive: 0xff6a1a, emissiveIntensity: 3, transparent: true, opacity: 0.85 }), 0, 0, 0, { cast: false, scale: [1, 1.3, 1] }); }
+    if (lv.kind === 'bell') { add(g, cyl(0.2, 0.46, 0.56, 18), M.goldShiny, 0, -0.34, 0); add(g, cyl(0.47, 0.5, 0.07, 18), M.goldShiny, 0, -0.63, 0); add(g, ball(0.09), M.ink, 0, -0.7, 0); add(g, cyl(0.03, 0.03, 0.16, 8), M.ink, 0, 0.0, 0); }
+    if (lv.kind === 'flag') { const geo = new THREE.PlaneGeometry(1.25, 0.7, 10, 1); geo.translate(0.625, 0, 0); it.flag = new THREE.Mesh(geo, mat(lv.color, { side: THREE.DoubleSide, roughness: 0.9 })); it.flag.castShadow = true; g.add(it.flag); it.base = Float32Array.from(geo.attributes.position.array); }
+    pl.live.push(it);
+  }
+}
+let villageN = 0;
+function villageTick(dt) {
+  if (villageN++ % 15 === 0) for (const pl of places) if (!pl.awake && pl.group.position.distanceToSquared(look) < 36 * 36) { wake(pl); break; }   // one at a time, so no single frame carries the whole village
+  for (const pl of places) for (const it of pl.live) {
+    if (pl.group.position.distanceToSquared(look) > 1600) continue;
+    if (it.kind === 'beam') { it.g.rotation.y = t * 0.7; it.light.power = 7 + Math.sin(t * 0.7 * 2) * 3; }
+    else if (it.kind === 'fire') { it.light.power = 6 + Math.sin(t * 9) * 0.8 + Math.sin(t * 23) * 0.5; it.glow.material.emissiveIntensity = 2.6 + Math.sin(t * 8) * 0.8; it.glow.scale.y = 1.3 + Math.sin(t * 11) * 0.15; }
+    else if (it.kind === 'bell') it.g.rotation.z = Math.sin(t * 2.2) * 0.32 * (0.55 + 0.45 * Math.sin(t * 0.31));
+    else if (it.kind === 'flag') { const a = it.flag.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const x = it.base[i * 3]; a.setZ(i, Math.sin(x * 4.2 - t * 5) * 0.11 * x); } a.needsUpdate = true; }
+  }
+}
+const ring = (i) => { if (music.on && music.ctx) chime(NOTE.C5 * (1 + i * 0.125), music.ctx.currentTime + 0.02, 1.4, 0.14); };
+const DAY_SKY = new THREE.Color(0xdbe6f5), NIGHT_SKY = new THREE.Color(0x18223f), roomAt = new THREE.Vector3();
+const actEl = $('act'), talkEl = $('talk'), fadeEl = $('fade'), toastEl = $('toast');
+let mode = 'out', busy = false, inK = 0, visit = null, act = null, cur = places[0], nightNow = 0, hidden = []; const talk = { lines: null, i: 0, who: '', then: null };
+
+// footprints, snow dust, chimney sparks
+const prints = Array.from({ length: 70 }, () => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.085, 10), new THREE.MeshBasicMaterial({ color: 0xa9bbdc, transparent: true, opacity: 0.5, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.scale.set(0.8, 1.45, 1); m.visible = false; scene.add(m); return m; });
+let printAt = 0, stepLen = 0; const dust = [], sparks3 = [];
+// small things hidden beside the paths
+saved.finds = saved.finds || [];
+const finds = FINDS.map((f, i) => {
+  const g = new THREE.Group(); g.position.set(f.x * K, 0, f.y * K); scene.add(g);
+  const gold = M.goldShiny, shapes = {
+    shoe: () => add(g, new THREE.TorusGeometry(0.13, 0.03, 6, 14, Math.PI * 1.35), mat(0x8a93a8, { metalness: 0.6, roughness: 0.4 }), 0, 0.05, 0, { rot: [Math.PI / 2, 0, 0.6] }),
+    wick: () => { add(g, cyl(0.1, 0.1, 0.03, 12), M.woodDark, 0, 0.03, 0); add(g, cyl(0.07, 0.07, 0.12, 12), M.white, 0, 0.1, 0); add(g, cyl(0.1, 0.1, 0.03, 12), M.woodDark, 0, 0.17, 0); },
+    cog: () => { add(g, cyl(0.14, 0.14, 0.05, 10), M.wood, 0, 0.05, 0); for (let k = 0; k < 8; k++) add(g, box(0.06, 0.05, 0.06, 0.01), M.woodDark, Math.cos(k * 0.785) * 0.16, 0.05, Math.sin(k * 0.785) * 0.16); },
+    cone: () => add(g, new THREE.ConeGeometry(0.09, 0.2, 9), M.trunk, 0, 0.08, 0, { rot: [1.3, 0, 0.4] }),
+    bell: () => { add(g, ball(0.1), gold, 0, 0.1, 0); add(g, new THREE.TorusGeometry(0.04, 0.012, 6, 10), gold, 0, 0.22, 0); },
+    mitten: () => { add(g, ball(0.1), M.red, 0, 0.07, 0, { scale: [1, 0.6, 1.4] }); add(g, ball(0.045), M.red, 0.1, 0.07, 0.02); add(g, cyl(0.085, 0.085, 0.07, 10), M.white, 0, 0.07, -0.14, { rot: [Math.PI / 2, 0, 0] }); }
+  };
+  shapes[f.id](); g.scale.setScalar(1.25);
+  const star = add(g, new THREE.OctahedronGeometry(0.07), mat(0xfff0a8, { emissive: 0xffd95a, emissiveIntensity: 2.5 }), 0, 0.55, 0, { cast: false });   // a glint above it, so sharp eyes can spot it
+  g.visible = !saved.finds.includes(f.id); return { ...f, g, star };
+});
+function pickUp(f) {
+  f.g.visible = false; saved.finds.push(f.id); keep(); showDone(); ring(saved.finds.length);
+  toast(saved.finds.length === FINDS.length ? `${f.line} ${FINDS_ALL}` : f.line);
+}
+// errands between neighbors: what you carry rides in your hands
+const carry = new THREE.Group(); carry.position.set(0, 0.72, 0.33); hero.userData.body.add(carry); const carryMat = mat(0xe9dcc0); add(carry, ball(0.17), carryMat, 0, 0, 0, { scale: [1, 1.1, 0.9] }); add(carry, cyl(0.05, 0.07, 0.08, 8), carryMat, 0, 0.19, 0);
+saved.errands = saved.errands || 0; saved.carrying = !!saved.carrying; saved.met = saved.met || {};
+const showCarry = () => { const e = ERRANDS[saved.errands], on = saved.carrying && !!e; carry.visible = on; if (e) carryMat.color.set(e.color); const c = document.getElementById('carrying'); c.hidden = !on; if (on) c.textContent = `Carrying ${e.item} for ${places.find(x => x.id === e.to).hab.villager}`; };
+const whoIs = (id) => places.find(x => x.id === id).hab.villager;
+// What a villager wants from you right now: 'give' (you carry something for them), 'ask' (they have a favor), or nothing.
+const favor = (pl) => { const e = ERRANDS[saved.errands]; return !e ? null : saved.carrying && e.to === pl.id ? 'give' : !saved.carrying && e.from === pl.id && saved.met[pl.id] ? 'ask' : null; };
+// the runners of Santa's parked sleigh glow once the sleigh has some power
+const runGlow = new THREE.Group(); runGlow.position.set(2, 0, 650 * K); runGlow.visible = false; scene.add(runGlow); for (const sd of [-1, 1]) add(runGlow, box(2.5, 0.07, 0.11, 0.02), mat(0xffd36a, { emissive: 0xffb84d, emissiveIntensity: 3 }), 0, 0.06, sd * 0.5, { cast: false });
+// ---------- the hunt for Santa (the rules are in js/hunt.js) ----------
+if (saved.hunt && !saved.hunt.v) { if (!saved.hunt.found && saved.hunt.clues >= 2) saved.hunt.clues += 1; saved.hunt.v = 2; }   // a hunt begun under the old three-clue rule keeps its clues
+const hunt = saved.hunt = Object.assign(newHunt(), saved.hunt || {}), cluesEl = document.getElementById('clues');
+const placeName = (id) => HABITS[id].place.lines.join(' ').replace('Customer-Centric', 'Customer-Centric Thinking');
+function showHunt() {
+  const list = []; if (hunt.district) list.push(HUNT.district[hunt.district].card); if (hunt.not) list.push(HUNT.notCard(HUNT.pair[hunt.not])); if (hunt.pair) list.push(HUNT.pairCard(HUNT.pair[hunt.pair])); if (hunt.clues >= 4 && hunt.santa) list.push(HUNT.placeCard(HUNT.place[hunt.santa]));
+  cluesEl.classList.toggle('found', hunt.found); cluesEl.innerHTML = ''; const b = document.createElement('b'); b.textContent = HUNT.title; cluesEl.append(b);
+  runGlow.visible = hunt.found && places.filter(pl => saved[pl.id]).length >= 6;
+  if (hunt.found) {                                         // Santa is found: the card becomes the sleigh's power meter
+    const n = places.filter(pl => saved[pl.id]).length; b.textContent = HUNT.sleighTitle; const bar = document.createElement('div'), fill = document.createElement('i'), sm = document.createElement('small'); bar.className = 'bar'; fill.style.width = (n / 18 * 100) + '%'; bar.append(fill); sm.textContent = saved.ended ? 'Santa is on his way to Oklahoma City. Merry Christmas!' : HUNT.sleighNext(n);
+    cluesEl.append(HUNT.sleighPower(n), bar, sm);
+  } else if (!list.length) cluesEl.append(HUNT.none);
+  else { const ol = document.createElement('ol'); list.forEach(c => { const li = document.createElement('li'); li.textContent = c; ol.append(li); }); cluesEl.append(ol); }
+}
+function clueFrom(pl) {                                    // a finished visit: what this villager knows about Santa, or null
+  if (hunt.found || hunt.visits.includes(pl.id)) return null;
+  const c = huntFinish(hunt, pl.id, SITES); keep(); showHunt();
+  return !c ? HUNT.enough : c.kind === 'district' ? HUNT.district[c.value].say : c.kind === 'notpair' ? HUNT.notSay(HUNT.pair[c.value]) : c.kind === 'pair' ? HUNT.pairSay(HUNT.pair[c.value]) : c.kind === 'place' ? HUNT.placeSay(HUNT.place[c.value]) : null;
+}
+const santaDoor = (pl) => {                               // beside the door, on the side the villager is not, on the first spot that is free
+  const dx = pl.group.position.x + pl.door[0], dz = pl.group.position.z + pl.door[1], side = pl.home.x > dx ? -1 : 1, was = santa.visible; santa.visible = false;
+  const sp = [[1.1, 0.25], [1.1, 0.9], [-1.1, 0.9], [1.3, 1.5], [-1.3, 1.5], [0.9, 2.2]].map(q => [dx + q[0] * side, dz + q[1]]).find(q => mode !== 'out' || !blocked(q[0], q[1])) || [dx + side, dz + 1.5];
+  santa.position.set(sp[0], 0, sp[1]); santa.visible = was; };
+let pendingSanta = null, santaGo = null;                    // Santa waiting behind the film sheet, and the spot he steps forward to
+function meetSanta(pl, inside, stay = false) {
+  keep(); showHunt(); showDone(); santa.visible = true;
+  if (inside && stay) { place(santa, film ? film.g.position.x : 0, -1.05); santa.rotation.y = 0; santaGo = -0.6; } else if (inside) { const rm = pl.room, sp = [[-1.0, 0.9], [1.0, 0.9], [-1.5, 0.8], [1.5, 0.8], [-0.6, 1.0]].find(q => !rm.blocked(q[0], q[1])) || [-1.0, 0.9]; place(santa, sp[0], sp[1]); } else santaDoor(pl);
+  toast(HUNT.found(placeName(pl.id))); [0, 2, 4, 5, 7, 9, 12].forEach((nn, i) => setTimeout(() => ring(nn), 200 + i * 170));
+  for (let k = 0; k < 26; k++) { const m = add(scene, ball(0.05), mat(0xffe08a, { emissive: 0xffc23a, emissiveIntensity: 4 }), santa.position.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.4, santa.position.z + (Math.random() - 0.5) * 1.6, { cast: false }); m.userData = { a: 1.2 + Math.random(), vy: 0.6 + Math.random() * 1.2 }; sparks3.push(m); }
+  if (inside) say('Santa', HUNT.santa); else say(pl.hab.villager, ['Hello, traveler. ' + HUNT.here], () => say('Santa', HUNT.santa, () => { saved.met[pl.id] = true; keep(); }));
+}
+function talkTo(pl) {
+  const h = pl.hab, e = ERRANDS[saved.errands], f = favor(pl);
+  if (f === 'give') {                                       // handing something over: a talk of its own, with no invitation under it
+    const nx = ERRANDS[saved.errands + 1], more = nx && nx.from === pl.id, lines = [e.thanks]; if (more) lines.push(nx.ask);
+    return say(h.villager, lines, () => { saved.errands++; saved.carrying = !!more; keep(); showCarry(); showDone(); ring(3); toast(!nx ? ERRANDS_ALL : more ? `You gave ${h.villager} ${e.item}. Now you are carrying ${nx.item} for ${whoIs(nx.to)}.` : `You gave ${h.villager} ${e.item}.`); });
+  }
+  if (f === 'ask') return say(h.villager, [e.ask], () => { saved.carrying = true; keep(); showCarry(); toast(`You are carrying ${e.item} for ${whoIs(e.to)}.`); });
+  if (!hunt.found && huntEnter(hunt, pl.id, SITES)) return meetSanta(pl, false);                      // Santa is in this building: he comes out to meet you
+  const done = !!saved[pl.id], lines = (h.play ? (saved.helped[pl.id] ? h.outsideDone : h.outside) : done ? h.again : h.outside).slice();
+  if (h.about) lines.splice(1, 0, h.about);
+  if (!pl.room) lines.push(h.closed); else if (!h.play && !done) lines.push(h.invite);                                                           // right after hello, the villager says what their habit is
+  for (const other of places) if (other !== pl && saved[other.id] && h.notice && h.notice[other.id]) lines.push(h.notice[other.id]);     // neighbors notice what you have done elsewhere
+  if (!pl.room || done) { const c = clueFrom(pl); if (c) lines.push(c); }                              // a place you have visited tells you what it knows about Santa
+  say(h.villager, lines, () => { saved.met[pl.id] = true; keep(); }, pl.room && (!done || (h.play && !saved.helped[pl.id])) ? pl : null);       // the invitation only shows while the habit is still to do
+}
+// a sled to ride
+const sled3 = new THREE.Group(); sled3.position.copy(P(585, 705)); sled3.rotation.y = 0.6; scene.add(sled3);
+for (const k of [-1, 1]) { add(sled3, box(0.05, 0.05, 1.3, 0.02), M.red, k * 0.26, 0.04, 0); add(sled3, new THREE.TorusGeometry(0.14, 0.025, 6, 10, Math.PI / 2), M.red, k * 0.26, 0.18, 0.65, { rot: [0, -Math.PI / 2, -Math.PI / 2] }); for (const z of [-0.4, 0.3]) add(sled3, box(0.04, 0.18, 0.04, 0.01), M.woodDark, k * 0.26, 0.14, z); }
+for (let k = 0; k < 4; k++) add(sled3, box(0.13, 0.03, 1.0, 0.01), k % 2 ? M.wood : M.woodDark, -0.21 + k * 0.14, 0.25, -0.05);
+bake(sled3);
+let enterPush = 0, riding = false, rideObj = sled3, fly = null, flyK = 0, tiltK = 0, finale = null, ending = null; const SLEIGH_AT = [-12.5, -8.6];
+const endCurve = new THREE.CatmullRomCurve3([[-12.5, -8.6], [-5, -8.6], [6, -12], [22, -13], [36, -5], [42, 12], [34, 31], [14, 38], [-6, 30], [-14, 12], [-6, -6], [12, -16], [34, -26], [62, -44]].map(q => new THREE.Vector3(q[0], 0, q[1])), false, 'centripetal'); 
+function startFlight() { fadeThen(() => { const pl = fields.plane; fly = { t: 0, x: pl.position.x, z: pl.position.z, yaw: pl.rotation.y, turn: 0, speed: 0, h: 0, hGoal: 9, zoom: zoomGoal, land: null }; hero.visible = false; riding = false; target = null; setZoom(0.1); toast('Up you go. Left and right steer, up and down change height, or tap where you want to go. Press Land here to come down.'); }); }
+const openSpot = (x, z, r) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(q => !blocked(x + q[0], z + q[1]));
+function nearOpen(x, z, r) { for (let d = 0; d < 16; d += 0.8) for (let a = 0; a < 6.28; a += 0.5) { const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (openSpot(px, pz, r)) return [px, pz]; if (d === 0) break; } return [-17, -8]; }
+function landPlane() { if (!fly || fly.land) return; const sp = nearOpen(fly.x + Math.sin(fly.yaw) * 6, fly.z + Math.cos(fly.yaw) * 4, 2.4); fly.land = { x0: fly.x, z0: fly.z, h0: fly.h, x: sp[0], z: sp[1], k: 0 }; target = null; }
+function endFlight() { fadeThen(() => { const pl = fields.plane, at = nearOpen(fly.x + Math.cos(fly.yaw) * 1.9, fly.z - Math.sin(fly.yaw) * 1.9, 0.3); setZoom(fly.zoom); pl.position.set(fly.x, 0, fly.z); pl.rotation.set(0, fly.yaw, 0); fly = null; hero.visible = true; hero.position.set(at[0], 0, at[1]); look.copy(hero.position); }); }
+const ride = { x: 0, z: 0 }, hailEl = $('hail'), hailAt = new THREE.Vector3();
+function toast(text) { toastEl.textContent = text; toastEl.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('show'), 6500); }
+
+// A talk runs line by line. If it was started with a place, the last line offers two buttons: Come inside, or Not now.
+function say(who, lines, then, offer) { talk.who = who; talk.lines = lines; talk.i = 0; talk.then = then; talk.offer = offer || null; talkEl.hidden = false; showLine(); }
+function showLine() {
+  const last = talk.i === talk.lines.length - 1, choose = last && !!talk.offer;
+  talkEl.querySelector('.who').textContent = talk.who; talkEl.querySelector('.text').textContent = talk.lines[talk.i];
+  talkEl.querySelector('.choice').hidden = !choose; talkEl.querySelector('.next').hidden = choose; talkEl.classList.toggle('asking', choose);
+}
+function endTalk(runThen) { const then = talk.then; talk.lines = null; talk.offer = null; talk.then = null; talkEl.hidden = true; if (runThen && then) then(); }
+function nextLine() { if (!talk.lines) return; if (talk.i >= talk.lines.length - 1) { if (talk.offer) return; endTalk(true); } else { talk.i++; showLine(); } }
+// Walking off mid-talk just ends it. What the villager was about to hand over only changes hands if they had finished speaking.
+function leaveTalk() { if (talk.lines) endTalk(talk.i >= talk.lines.length - 1); }
+$('tin').addEventListener('click', e => { e.stopPropagation(); if (!talk.lines) return; const pl = talk.offer; endTalk(true); if (pl) goInside(pl); });
+$('tno').addEventListener('click', e => { e.stopPropagation(); endTalk(true); });
+talkEl.addEventListener('click', nextLine);
+actEl.addEventListener('click', e => { e.stopPropagation(); act && act.fn(); });
+addEventListener('keydown', e => { if (typing(e)) return; if (e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E') { if (talk.lines) { e.preventDefault(); if (talk.offer && talk.i >= talk.lines.length - 1) $('tin').click(); else nextLine(); } else if (act && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); act.fn(); } } });
+function refreshAct() {
+  let a = null;
+  if (ending) a = ending.done ? null : { label: 'Skip the flight', fn: () => { ending.skip = true; } };
+  else if (fly) a = fly.land ? null : { label: 'Land here', fn: landPlane };
+  else if (mode === 'out' && !busy && !talk.lines) for (const pl of places) {
+    const dx = hero.position.x - pl.group.position.x, dz = hero.position.z - pl.group.position.z;
+    if (pl.room && Math.abs(dx - pl.door[0]) < 0.9 && dz > pl.door[1] - 0.6 && dz < pl.door[1] + 0.65) a = { label: 'Go inside', fn: () => goInside(pl) };
+    else if (hero.position.distanceTo(pl.who.position) < 1.5) a = { label: 'Talk to ' + pl.hab.villager, fn: () => talkTo(pl) };
+    if (a) break;
+  }
+  if (!a && mode === 'out' && !busy && !talk.lines) {
+    const f = finds.find(f => f.g.visible && Math.hypot(hero.position.x - f.g.position.x, hero.position.z - f.g.position.z) < 1.1);
+    if (!mug.visible && !riding && Math.hypot(hero.position.x - BAKERY[0], hero.position.z - BAKERY[1] - 1.9) < 1.5) a = { label: 'Have a hot chocolate', fn: () => say('Baker', ['Hello, traveler. One hot chocolate, on the house.', 'Mind how you go. It is hot.'], () => { mug.visible = true; cocoa.sips = 5; cocoa.t = 0; ring(4); toast('You have a hot chocolate. Stand still for a moment to take a sip.'); }) };
+    else if (saved.finished && fields.sleigh.visible && !ending && Math.hypot(hero.position.x - SLEIGH_AT[0], hero.position.z - SLEIGH_AT[1]) < 3.3) a = { label: 'Ride with Santa', fn: rideSleigh };
+    else if (santa.visible && hero.position.distanceTo(santa.position) < 1.7) a = { label: 'Talk to Santa', fn: () => say('Santa', HUNT.santaAgain(places.filter(pl => saved[pl.id]).length)) };
+    else if (f) a = { label: 'Pick up', fn: () => pickUp(f) };
+    else if (!riding && hero.position.distanceTo(sled3.position) < 1.3) a = { label: 'Ride the sled', fn: () => { rideObj = sled3; riding = true; ride.x = ride.z = 0; hero.position.copy(sled3.position); facing = sled3.rotation.y; } };
+    else if (!riding && hero.position.distanceTo(fields.car.position) < 1.7) a = { label: 'Drive the roadster', fn: () => { rideObj = fields.car; riding = true; ride.x = ride.z = 0; hero.position.copy(fields.car.position); facing = fields.car.rotation.y; } };
+    else if (!riding && hero.position.distanceTo(fields.plane.position) < 2.6) a = { label: 'Fly the air taxi', fn: startFlight };
+    else if (riding) a = { label: rideObj === sled3 ? 'Step off the sled' : 'Get out of the roadster', fn: () => { riding = false; ride.x = ride.z = 0; const sx = hero.position.x + Math.cos(facing) * 0.8, sz = hero.position.z - Math.sin(facing) * 0.8; if (!blocked(sx, sz)) hero.position.set(sx, 0, sz); } };
+  }
+  if (!a && mode === 'in' && !busy && !talk.lines && cur.room.poke) { const pk = cur.room.poke; if (Math.hypot(hero.position.x - cur.group.position.x - pk.at[0], hero.position.z - cur.group.position.z - pk.at[1]) < 1.0) a = { label: pk.piece.label, fn: () => pk.piece.go(ring) }; }   // each room has one thing to try
+  if ((a && a.label) !== (act && act.label)) { act = a; actEl.hidden = !a; if (a) actEl.textContent = a.label; } else if (a) act = a;
+}
+function fadeThen(fn) { busy = true; target = null; fadeEl.classList.add('on'); setTimeout(() => { fn(); fadeEl.classList.remove('on'); busy = false; }, 400); }
+const place = (who, x, z) => who.position.set(cur.group.position.x + x, mode === 'in' ? 0.05 : 0, cur.group.position.z + z);
+function goInside(pl) {
+  if (busy || mode === 'in') return;
+  fadeThen(() => {
+    cur = pl; const rm = pl.room, at = pl.group.position; riding = false; ride.x = ride.z = 0;
+    mode = 'in'; inK = 1; document.body.classList.add('inside'); pl.group.visible = false; rm.group.visible = true; flakes.visible = false; puffs.splice(0).forEach(p => { scene.remove(p); p.material.dispose(); });
+    // anything standing between the camera and the open room is put away while you are inside
+    const santaHere = !hunt.found && huntEnter(hunt, pl.id, SITES);
+    hidden = [...lamps, ...folk.filter(f => f !== pl.who && f !== santa && f.visible), ...life.all].filter(o => Math.abs(o.position.x - at.x - rm.center[0]) < rm.width / 2 + 1.2 && o.position.z > at.z - 2 && o.position.z < at.z + 9); hidden.forEach(o => o.visible = false);
+    place(hero, ...rm.spots.enter); facing = Math.PI; place(pl.who, ...(rm.spots.host || rm.spots.wren)); look.set(at.x + rm.center[0], 0, at.z);
+    visit = { close: () => { visit = null; goOutside(!!rm.plain); } };     // you watch the film, and walk out when you like
+    panelOpen = false; tryBtn.hidden = !pl.hab.play; tryBtn.textContent = `Try ${pl.hab.villager}\u2019s challenge`;
+    tryBtn.onclick = (ev) => { ev.stopPropagation(); if (panelOpen || mode !== 'in') return; panelOpen = true; tryBtn.hidden = true; stopFilm(); document.body.classList.remove('plain'); visit = openVisit3D({ habitId: pl.id, root: $('visit'), bench: rm.bench,
+      onBeat: b => { if (b === 'do') target = new THREE.Vector3(at.x + rm.spots.bench[0], 0, at.z + rm.spots.bench[1]); },
+      onClose: ({ completed }) => { visit = null; goOutside(completed); } }); };   // the activity is there for anyone who wants it, but it no longer opens by itself
+    film = filmFor(pl); filmBtn.hidden = !film; if (film) { filmBtn.textContent = '\u25b6 ' + film.label; playFilm(); }
+    document.body.classList.add('plain');
+    if (santaHere && film) { pendingSanta = pl; santaGo = null; santa.visible = false; }   // the film plays first; Santa appears where the sheet was once it rolls up
+    else if (santaHere) meetSanta(pl, true); else if (hunt.found && hunt.santa === pl.id) place(santa, -1.0, 0.9);
+  });
+}
+function goOutside(completed) {
+  fadeThen(() => {
+    const pl = cur, owed = pendingSanta; pendingSanta = null; santaGo = null; stopFilm(); if (owed) setTimeout(() => meetSanta(owed, false), 1500); filmBtn.hidden = true; if (film) { film.k = 0; film.g.visible = false; } film = null;
+    mode = 'out'; inK = 0; panelOpen = false; tryBtn.hidden = true; document.body.classList.remove('inside'); document.body.classList.remove('plain'); pl.group.visible = true; pl.room.group.visible = false; flakes.visible = true; hidden.forEach(o => o.visible = true); hidden = [];
+    place(hero, pl.door[0], pl.door[1] + 0.05); for (let k = 0; k < 30 && blocked(hero.position.x, hero.position.z); k++) hero.position.z += 0.15; facing = 0; pl.who.position.copy(pl.home); look.copy(hero.position); if (hunt.found && hunt.santa === pl.id && !saved.finished) santaDoor(pl);
+    if (completed && pl.hab.play && !saved.helped[pl.id]) { saved.helped[pl.id] = true; keep(); if (saved[pl.id]) toast(pl.hab.lit); }
+    if (!saved[pl.id]) setTimeout(() => celebrate(pl), 700);
+  });
+}
+saved.fields = saved.fields || [];
+saved.helped = saved.helped || Object.fromEntries(['experimentation', 'systems', 'resourcefulness'].filter(id => saved[id]).map(id => [id, true]));
+function drawBook() {
+  const el = document.querySelector('#book .sheet'), mk = (tag, cls, text, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; parent.append(e); return e; }; el.innerHTML = '';
+  const n = places.filter(pl => saved[pl.id]).length; mk('h2', '', `Your stamp book: ${n} of 18 habits`, el);
+  for (const [d, col] of [['Curiosity', '#d9482b'], ['Connections', '#5f86bd'], ['Creating Value', '#d9a23a']]) {
+    mk('h3', '', d, el).style.color = col; const row = mk('div', 'row', '', el);
+    for (const pl of places.filter(q => SITES[q.id].district === d)) { const got = !!saved[pl.id], st = mk('div', 'st' + (got ? ' got' : ''), '', row); const b = mk('b', '', got ? '\u2605' : '?', st); if (got) { b.style.color = col; st.style.borderColor = col; } st.append(got ? pl.hab.name : 'Not yet visited'); }
+  }
+  mk('h3', '', `Sights found around the village: ${saved.fields.length} of ${FIELDS.length}`, el); const chips = mk('div', 'chips', '', el); FIELDS.forEach(f => mk('span', saved.fields.includes(f.id) ? 'got' : '', saved.fields.includes(f.id) ? f.name : '?', chips));
+  mk('p', '', n === 18 ? 'Every habit is alive in the village. Merry Christmas! Click anywhere to close.' : 'Visit a house and watch its lantern show to earn a stamp. Click anywhere to close.', el);
+}
+$('stamps').addEventListener('click', e => { e.stopPropagation(); drawBook(); $('book').hidden = false; }); $('book').addEventListener('click', () => { $('book').hidden = true; });
+function sleighReady() { const sl = fields.sleigh; fields.crew.visible = false; sl.visible = true; sl.position.set(SLEIGH_AT[0], 0, SLEIGH_AT[1]); sl.rotation.set(0, Math.PI / 2, 0); santa.visible = true; santa.position.set(SLEIGH_AT[0] + 0.4, 0, SLEIGH_AT[1] + 1.9); }   // parked at the east end of the airstrip, Santa beside it
+function startFinale() { saved.finished = true; keep(); finale = { t: 0 }; sleighReady(); showHunt(); lamps.forEach(g => { g.userData.on = true; }); toast(HUNT.ready); [0, 2, 4, 5, 7, 9, 11, 12].forEach((nn, i) => setTimeout(() => ring(nn), 300 + i * 190)); }
+function rideSleigh() { fadeThen(() => { ending = { t: 0, done: false }; fields.crew.visible = true; hero.visible = false; santa.visible = false; riding = false; target = null; setZoom(0.2); [0, 4, 7, 12, 16].forEach((nn, i) => setTimeout(() => ring(nn), 400 + i * 260)); }); }
+function showEnd() {
+  const el = document.getElementById('theend'), cv = el.querySelector('canvas'), k = cv.getContext('2d'), W = cv.width, H = cv.height, g = k.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0f1a3d'); g.addColorStop(1, '#3b4c7c'); k.fillStyle = g; k.fillRect(0, 0, W, H);
+  for (let i = 0; i < 90; i++) { k.fillStyle = `rgba(255,255,255,${0.3 + (i % 5) * 0.14})`; k.beginPath(); k.arc((i * 137.5) % W, (i * 71.3) % (H * 0.62), 1 + (i % 3) * 0.6, 0, 7); k.fill(); }
+  k.fillStyle = '#fff6d8'; k.beginPath(); k.arc(W - 120, 78, 38, 0, 7); k.fill();
+  for (let i = 0; i < 16; i++) { const x = W * 0.42 + i * 34, bh = 50 + ((i * 53) % 120), bw = 30; k.fillStyle = '#18223f'; k.fillRect(x, H - 60 - bh, bw, bh); k.fillStyle = '#ffd36a'; for (let r = 0; r < bh / 16 - 1; r++) for (let q = 0; q < 2; q++) if ((i + r + q) % 3) k.fillRect(x + 6 + q * 12, H - 60 - bh + 8 + r * 16, 6, 8); }
+  k.fillStyle = '#eef3fb'; k.beginPath(); k.ellipse(W * 0.3, H + 40, W * 0.6, 110, 0, 0, 7); k.ellipse(W * 0.85, H + 60, W * 0.5, 120, 0, 0, 7); k.fill();
+  k.strokeStyle = '#ffe08a'; k.lineWidth = 3; k.setLineDash([3, 12]); k.beginPath(); k.moveTo(40, H - 90); k.quadraticCurveTo(W * 0.22, 60, W * 0.36, 120); k.stroke(); k.setLineDash([]);
+  k.save(); k.translate(W * 0.36, 118); k.rotate(-0.12); k.fillStyle = '#c62f2a'; k.beginPath(); k.roundRect(-46, -14, 60, 26, 8); k.fill(); k.fillRect(-46, -32, 12, 22); k.strokeStyle = '#e2b23c'; k.lineWidth = 4; k.beginPath(); k.moveTo(-52, 18); k.lineTo(20, 18); k.quadraticCurveTo(30, 16, 28, 6); k.stroke();
+  k.fillStyle = '#f6f9ff'; k.beginPath(); k.arc(-26, -22, 9, 0, 7); k.fill(); k.fillStyle = '#c62f2a'; k.beginPath(); k.moveTo(-36, -26); k.lineTo(-22, -44); k.lineTo(-17, -26); k.fill();
+  for (let i = 0; i < 3; i++) {                              // three reindeer in flight: body, four legs at a gallop, a neck, a head and antlers
+    const x = 52 + i * 46, y = -4 - i * 2; k.fillStyle = '#8a5a36'; k.strokeStyle = '#8a5a36'; k.lineCap = 'round';
+    k.beginPath(); k.ellipse(x, y, 17, 8, -0.08, 0, 7); k.fill(); k.lineWidth = 3.4; k.beginPath(); k.moveTo(x - 11, y + 4); k.lineTo(x - 20, y + 17); k.moveTo(x - 7, y + 5); k.lineTo(x - 12, y + 19); k.moveTo(x + 9, y + 5); k.lineTo(x + 16, y + 18); k.moveTo(x + 12, y + 3); k.lineTo(x + 23, y + 14); k.stroke();
+    k.lineWidth = 6; k.beginPath(); k.moveTo(x + 13, y - 4); k.lineTo(x + 20, y - 16); k.stroke(); k.beginPath(); k.ellipse(x + 24, y - 18, 7.5, 4.6, 0.25, 0, 7); k.fill(); k.lineWidth = 2.6; k.beginPath(); k.moveTo(x - 16, y - 3); k.lineTo(x - 21, y - 7); k.stroke();
+    k.strokeStyle = '#e8dcc0'; k.lineWidth = 2; k.beginPath(); k.moveTo(x + 20, y - 22); k.lineTo(x + 16, y - 35); k.moveTo(x + 17, y - 30); k.lineTo(x + 11, y - 34); k.moveTo(x + 18, y - 27); k.lineTo(x + 23, y - 33); k.moveTo(x + 23, y - 22); k.lineTo(x + 25, y - 34); k.moveTo(x + 24, y - 29); k.lineTo(x + 30, y - 33); k.stroke();
+    k.fillStyle = i === 2 ? '#ff3a2a' : '#2e2620'; k.beginPath(); k.arc(x + 31, y - 17, i === 2 ? 3.6 : 2.2, 0, 7); k.fill(); k.strokeStyle = '#c62f2a'; k.lineWidth = 2.4; k.beginPath(); k.moveTo(x + 12, y - 7); k.lineTo(x + 17, y - 1); k.stroke(); }
+  k.strokeStyle = '#e2b23c'; k.lineWidth = 2; k.beginPath(); k.moveTo(14, 0); k.lineTo(135, -6); k.stroke(); k.restore();
+  el.querySelector('h2').textContent = HUNT.end.title; el.querySelector('p').textContent = HUNT.end.body; el.querySelector('#endagain').textContent = HUNT.end.again; el.querySelector('#endstay').textContent = HUNT.end.stay; el.hidden = false; saved.ended = true; keep();
+}
+document.getElementById('endagain').addEventListener('click', () => { try { localStorage.removeItem(SAVE); } catch { /* nothing saved */ } location.reload(); });
+document.getElementById('endstay').addEventListener('click', () => { document.getElementById('theend').hidden = true; fadeThen(() => { ending = null; fields.sleigh.visible = false; hero.visible = true; hero.position.set(SLEIGH_AT[0], 0, SLEIGH_AT[1] + 2.2); look.copy(hero.position); setZoom(0.38); showHunt(); }); });
+function showDone() {
+  showHunt();
+  $('stamps').textContent = `Stamps ${places.filter(pl => saved[pl.id]).length} / 18` + (saved.fields.length ? ` \u00b7 Sights ${saved.fields.length} / ${FIELDS.length}` : '');
+  const got = places.filter(pl => saved[pl.id]), nf = saved.finds.length; $('pack').hidden = !got.length && !nf; $('again').hidden = !got.length && !nf && !saved.errands && !saved.carrying && !hunt.visits.length && !hunt.found;
+  got.forEach(pl => { const slot = $('pack').querySelector(`[data-id="${pl.id}"]`); if (!slot) return; slot.classList.add('got'); slot.innerHTML = ICONS[pl.hab.keepsake.icon]; slot.title = pl.hab.keepsake.label; });
+  $('finds').hidden = !nf; $('finds').textContent = `Finds ${nf} / ${FINDS.length}`; $('finds').title = FINDS.filter(f => saved.finds.includes(f.id)).map(f => f.label).join(', ');
+}
+function celebrate(pl) {                                  // the payoff: the sign lights, then the building gives the village something back
+  saved[pl.id] = true; keep(); pl.sign.userData.setDone(true); pl.roof.userData.setDone(true); showDone(); pl.reward(false);
+  toast((!pl.hab.play || saved.helped[pl.id]) && pl.hab.lit || `You visited the ${placeName(pl.id)}. ${pl.hab.name} is alive in the village.`);
+  if (!saved.finished && places.every(q => saved[q.id])) setTimeout(startFinale, 6500);
+  { const n = places.filter(q => saved[q.id]).length; if (hunt.found && HUNT.sleighStep[n]) setTimeout(() => { toast(HUNT.sleighStep[n]); [0, 4, 7, 12].forEach((nn, i) => setTimeout(() => ring(nn), i * 180)); }, 9000); }
+  setTimeout(() => { if (mode === 'out' && !talk.lines && !busy) { const c = clueFrom(pl); if (c) say(pl.hab.villager, [(pl.hab.play && saved.helped[pl.id] ? 'Thank you for your help, traveler. ' : 'Thank you for visiting, traveler. ') + c]); } }, 3600);   // then the villager adds what they know about Santa
+}
+places.forEach(pl => { if (saved[pl.id]) { if (pl.sign) { pl.sign.userData.setDone(true); pl.roof.userData.setDone(true); } pl.reward(true); } }); showDone(); showCarry(); showHunt();
+// ---------- choose your traveler: three looks, kept with your save ----------
+const heroMat = { coat: M.coat.clone(), hat: M.hat.clone(), skin: M.skin.clone(), scarf: M.red.clone() };
+hero.traverse(o => { if (o.isMesh) o.material = o.material === M.coat ? heroMat.coat : o.material === M.hat ? heroMat.hat : o.material === M.skin ? heroMat.skin : o.material === M.red ? heroMat.scarf : o.material; });
+const heroHead = hero.userData.head, brimHat = heroHead.children.filter(o => o.material === heroMat.hat), knitCap = new THREE.Group(), furHat = new THREE.Group(); heroHead.add(knitCap, furHat);
+add(knitCap, ball(0.29), heroMat.hat, 0, 0.3, 0, { scale: [1, 0.82, 1] }); add(knitCap, cyl(0.297, 0.297, 0.1, 22), M.white, 0, 0.3, 0); add(knitCap, ball(0.09), M.white, 0, 0.58, 0);
+{ const hair = mat(0x3a2414); add(furHat, cyl(0.3, 0.3, 0.2, 22), heroMat.hat, 0, 0.43, 0); add(furHat, cyl(0.312, 0.312, 0.1, 22), M.white, 0, 0.34, 0); for (const k of [-1, 1]) add(furHat, ball(0.1), M.white, k * 0.27, 0.17, 0, { scale: [0.6, 1.25, 0.9] });
+  add(furHat, ball(0.12), hair, 0, 0.12, -0.25, { scale: [1.5, 1.4, 0.8] }); add(furHat, ball(0.075), hair, 0, -0.1, -0.3, { scale: [1, 1.9, 0.9] }); }
+const LOOKS = [{ name: 'Blue coat and brown hat', coat: C.coat, hat: C.hat, skin: C.skin, scarf: 0xc62f2a }, { name: 'Green coat and red knit cap', coat: 0x3f7a55, hat: 0xc8442f, skin: 0x9a6a44, scarf: 0xe8dcc0 }, { name: 'Plum coat and fur hat', coat: 0x7a4a8f, hat: 0x6a4630, skin: 0xe2b48c, scarf: 0xe2b23c }];
+const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+function setLook(i) {
+  i = LOOKS[i] ? i : 0; const L = LOOKS[i]; for (const k of ['coat', 'hat', 'skin', 'scarf']) heroMat[k].color.set(L[k]);
+  brimHat.forEach(o => o.visible = i === 0); knitCap.visible = i === 1; furHat.visible = i === 2; saved.look = i; keep();
+  document.querySelectorAll('#looks button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+}
+LOOKS.forEach((L, i) => { const b = document.createElement('button'); b.title = L.name; b.setAttribute('aria-label', L.name); b.style.background = `linear-gradient(${hex(L.hat)} 0 32%, ${hex(L.skin)} 32% 58%, ${hex(L.scarf)} 58% 66%, ${hex(L.coat)} 66%)`; b.addEventListener('click', e => { e.stopPropagation(); setLook(i); b.blur(); }); document.getElementById('looks').append(b); });
+setLook(saved.look || 0);
+// ---------- a short film inside a house: a sheet unrolls on the back wall and the habit's clip plays on it ----------
+// SAMPLE: only Wren's workshop has a clip so far (cut from the field guide's Experimentation video).
+// A film is either drawn live (js/films.js, with Santa's narration as its sound) or, with ?film=slides in the link, the earlier cut from the field guide video.
+const CLIPS = new URLSearchParams(location.search).get('film') === 'slides' ? { experimentation: { src: 'assets/clips/experimentation.mp4?v=3', label: 'Watch Wren\u2019s lantern show' } } : FILMS;
+const FILM_AT = { systems: [-0.88, 1.95] };                 // where the sheet hangs when the middle of the back wall is taken: [x, width]. The mill's machinery fills its right side.
+let panelOpen = false; const tryBtn = document.getElementById('tryit');
+let film = null; const filmBtn = document.getElementById('film');
+function filmFor(pl) {
+  const cl = CLIPS[pl.id], rm = pl.room; if (!cl || !rm) return null;
+  if (!rm.film) {
+    let v, tex, draw = null;
+    if (cl.draw) { v = new Audio(cl.audio); v.preload = 'auto'; const cv = document.createElement('canvas'); cv.width = FILM_SIZE[0]; cv.height = FILM_SIZE[1]; const k2 = cv.getContext('2d'); tex = new THREE.CanvasTexture(cv); tex.anisotropy = 8; draw = (sec) => { cl.draw(k2, sec); tex.needsUpdate = true; }; draw(0); }
+    else { v = document.createElement('video'); v.src = cl.src; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); tex = new THREE.VideoTexture(v); }
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const bb = new THREE.Box3().setFromObject(rm.group), at = rm.group.position, spot = FILM_AT[pl.id] || [rm.center[0], Math.min(3.0, rm.width - 1.0)], w = spot[1], h = w * 9 / 16, g = new THREE.Group();
+    g.position.set(spot[0], Math.min(2.5, h + 1.15), -1.14);   // every room's back wall is at z = -1.5; the sheet hangs just in front of its shelves
+    g.userData.live = true; rm.group.add(g);
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); sheet.position.y = -h / 2 - 0.05; g.add(sheet);
+    add(g, box(w + 0.12, h + 0.1, 0.03, 0.01), M.cream, 0, -h / 2 - 0.05, -0.02, { cast: false }); add(g, cyl(0.06, 0.06, w + 0.3, 12), M.woodDark, 0, 0, 0, { rot: [0, 0, Math.PI / 2] }); add(g, cyl(0.04, 0.04, w + 0.2, 10), M.woodDark, 0, -h - 0.1, 0, { rot: [0, 0, Math.PI / 2] });
+    rm.film = { g, v, draw, k: 0, on: false, label: cl.label }; g.visible = false;
+    v.addEventListener('ended', () => { stopFilm(); if (rm.plain && mode === 'in') toast('Walk back out through the door when you are ready.'); });
+  }
+  return rm.film;
+}
+function playFilm() { if (!film) return; film.on = true; film.v.currentTime = 0; filmBtn.textContent = 'Skip';
+  if (music.out && music.on) music.out.gain.setTargetAtTime(0.06, music.ctx.currentTime, 0.2);      // the carols step back while the film talks
+  film.v.play().catch(() => { stopFilm(); }); }   // if the browser will not start it without a tap, the Watch button is still there, and Santa is not kept waiting
+function stopFilm() { if (!film) return; film.on = false; film.v.pause(); filmBtn.textContent = '\u25b6 ' + film.label; if (music.out && music.on) music.out.gain.setTargetAtTime(0.5, music.ctx.currentTime, 0.4); 
+  if (pendingSanta && mode === 'in') { const pl = pendingSanta; pendingSanta = null; setTimeout(() => { if (mode === 'in' && cur === pl) meetSanta(pl, true, !!pl.room.plain); }, 1000); } }
+filmBtn.addEventListener('click', e => { e.stopPropagation(); film && film.on ? stopFilm() : playFilm(); filmBtn.blur(); });
+// ---------- village life, and the map ----------
+const life = buildLife({ THREE, scene, add, box, ball, mat, M, figure, places, OBST, blocked, hero });
+const vmap = makeMap({ places, hero, santa, hunt, marks: [{ name: 'Air taxi', obj: fields.plane, color: '#c62f2a' }, { name: 'Roadster', obj: fields.car, color: '#3f6aa8' }, { name: 'Sled', obj: sled3, color: '#7a5127' }, { name: 'Santa\u2019s sleigh', obj: fields.sleigh, color: '#d39a34', show: () => fields.sleigh.visible && !ending }], visited: (id) => !!saved[id], found: () => fields.list.filter(f => saved.fields.includes(f.id)), names: Object.fromEntries(places.map(pl => [pl.id, pl.hab.name])) });
+if (saved.finished && !saved.ended) sleighReady(); else if (hunt.found && hunt.santa && !saved.ended) { santa.visible = true; santaDoor(places.find(p => p.id === hunt.santa)); } else if (!hunt.visits.length) setTimeout(() => toast(HUNT.intro), 1200);
+$('again').addEventListener('click', () => { try { localStorage.removeItem(SAVE); } catch { /* nothing saved */ } location.reload(); });
+window.__t3 = { rideSleigh, sleighReady, ending: () => ending, mug, cocoa, landPlane, keys, fields, startFlight, startFinale, drawBook, flying: () => fly, film: () => film, playFilm, stopFilm, life, vmap, setLook, blocked, santaDoor, OBST, hunt, santa, wake, talkTo, land, KEEP_CLEAR, BLOCKS, stillCells, places, goInside, celebrate, lamps, state: () => ({ mode, busy, act: act && act.label, talking: !!talk.lines, visit: !!visit, at: cur.id }), music, deer, TUNES, NOTE, hero, frames: () => frames, step, setZoom, startGesture, idle, sign, nextLine, leaveTalk, talk: () => ({ i: talk.i, n: talk.lines && talk.lines.length, offer: !!talk.offer }), finds, sled3, saved, ride: () => riding, renderer, scene, composer, sun, ao: () => aoPass, pace: () => ({ activeFor: Math.round(activeUntil - performance.now()), quality, drawn, skipped }), setQuality, quality: () => quality, POOL, SPOTS,
+  probe(n = 40) {                                          // how much work one frame is: pieces drawn, triangles, lights, and time
+    const gl = renderer.getContext(), info = renderer.info; info.autoReset = false; info.reset(); step(1 / 30); const calls = info.render.calls, tris = info.render.triangles; info.autoReset = true;
+    let lights = 0, meshes = 0; scene.traverseVisible(o => { if (o.isLight) lights++; if (o.isMesh) meshes++; });
+    const px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { step(1 / 30); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    return { calls, tris, lights, meshes, ms: +((performance.now() - t0) / n).toFixed(1), programs: info.programs.length, size: renderer.getDrawingBufferSize(new THREE.Vector2()).toArray().join('x') };
+  } };
+</script>
+</body>
+</html>
