@@ -870,10 +870,17 @@ function playTune() {
   T.bass.split(' ').forEach((name, i) => { chime(NOTE[name], t + i * T.bar * T.beat, T.bar * T.beat * 1.2, 0.12); chime(NOTE[name] * 3, t + (i * T.bar + 1) * T.beat, T.beat * 2, 0.035); });
   music.timer = setTimeout(playTune, (total * T.beat + 3.5) * 1000);
 }
+// iPhones mute this kind of sound when the ringer switch is on silent, unless an ordinary sound file is also playing.
+// So a silent, looping sound file plays alongside the carols, and where the phone allows it we ask for "playback" sound outright.
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones: the silent file below does the job */ }
+const hush = (() => { const n = 8000, b = new ArrayBuffer(44 + n), v = new DataView(b), w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); new Uint8Array(b, 44).fill(128);
+  const a = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); a.loop = true; a.playsInline = true; a.setAttribute('playsinline', ''); return a; })();
 function setMusic(on) {
   music.on = on; const b = document.getElementById('music'); b.textContent = on ? '♪ Music on' : '♪ Music off'; b.setAttribute('aria-pressed', on);
   clearTimeout(music.timer);
-  if (!on) { if (music.out) music.out.gain.setTargetAtTime(0, music.ctx.currentTime, 0.15); return; }
+  if (!on) { hush.pause(); if (music.out) music.out.gain.setTargetAtTime(0, music.ctx.currentTime, 0.15); return; }
+  hush.play().catch(() => { /* not allowed yet: the next tap tries again */ });
   try {
     if (!music.ctx) {
       music.ctx = new (window.AudioContext || window.webkitAudioContext)(); music.out = music.ctx.createGain();
@@ -886,8 +893,12 @@ function setMusic(on) {
 }
 document.getElementById('music').addEventListener('click', e => { e.stopPropagation(); setMusic(!music.on); });
 // browsers only allow sound after a tap or key press, so the music starts with the first one
-let firstTouch = true; const begin = e => { if (firstTouch && e.target.id !== 'music') { firstTouch = false; setMusic(true); } };
-addEventListener('pointerdown', begin); addEventListener('keydown', begin);
+let firstTouch = true; const begin = e => {
+  if (e.target && e.target.id === 'music') return;
+  if (firstTouch) { firstTouch = false; setMusic(true); }
+  else if (music.on && music.ctx && (music.ctx.state !== 'running' || hush.paused)) { music.ctx.resume(); hush.play().catch(() => {}); }   // a phone may only unlock sound on a later tap, so keep trying until it is running
+};
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, begin);
 // ---------- going inside, talking, and what happens after the visit ----------
 const SAVE = 'village3d', $ = id => document.getElementById(id);
 const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE)) || {}; } catch { return {}; } })();
