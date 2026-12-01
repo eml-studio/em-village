@@ -1,6 +1,6 @@
 // The inside of Tam's forge: the hearth, the anvil, a scale with Tam's two bars on it,
 // and seven things around the room that the player may or may not be able to turn into iron.
-import { HABITS } from './content.js?v=25';
+import { HABITS } from './content.js?v=26';
 import { makeShell, plaque } from './roomkit.js?v=8';
 
 export function buildForgeRoom(ctx) {

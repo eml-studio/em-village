@@ -88,3 +88,8 @@ body.inside .keys, body.inside .zoom, body.inside #pack, body.inside #again { di
 @media (max-width: 720px) {
   #visit { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 54vh; }
 }
+
+#guide { position: fixed; left: 50%; bottom: 114px; transform: translateX(-50%); z-index: 6; pointer-events: none; background: #1f3a6e; color: #fff; border: 2px solid #ffc83d; border-radius: 14px;
+  padding: 9px 16px; font: 700 16px "Helvetica Neue", Arial, sans-serif; line-height: 1.35; width: max-content; max-width: min(470px, 88vw); text-align: center; box-shadow: 0 4px 0 rgba(15,33,71,.35); }
+#guide[hidden] { display: none; }
+@media (max-width: 700px) { body.guiding #clues { display: none; } #guide { font-size: 15px; } }

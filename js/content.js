@@ -390,7 +390,7 @@ export const OPENING = {
     'It is built from 18 small habits. Each house in this village keeps one. Red roofs are for curiosity, blue for connections, gold for creating value.',
     'Tonight Santa’s sleigh sits dark in the snow. It will not fly. Santa has gone looking for help, and nobody knows which house he is in.',
     'Step into the houses. In each one, a villager will show you a habit and then give you a clue. Follow the clues to find Santa, then visit all 18 houses for a sleigh ride with him to a very special occasion.'],
-  go: 'Begin', hint: 'Arrow keys or tap to walk. Walk up to a door to go in.'
+  go: 'Begin', hint: 'Arrow keys or tap to walk. A gold arrow will lead you to your first house.'
 };
 
 // ---------- what to take with you: each habit in one line, and one small thing to try ----------

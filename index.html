@@ -60,7 +60,7 @@
   #clues .bar { height: 9px; background: #eadfbe; border-radius: 5px; overflow: hidden; margin: 6px 0 4px; } #clues .bar i { display: block; height: 100%; background: #d39a34; border-radius: 5px; transition: width .6s; } #clues small { display: block; color: #5b6b8c; font-size: 12px; }
   body.inside #clues { display: none; } @media (max-width: 700px) { #clues { bottom: 64px; max-width: 200px; font-size: 12px; } }
 </style>
-<link rel="stylesheet" href="visit3d.css?v=12">
+<link rel="stylesheet" href="visit3d.css?v=13">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
@@ -74,6 +74,7 @@
 <div id="carrying" hidden></div>
 <button id="again">Start over</button>
 <button id="act" hidden></button>
+<div id="guide" hidden></div>
 <button id="boost" hidden>Boost</button>
 <div id="talk" hidden><div class="who"></div><div class="text"></div><div class="choice" hidden><button id="tin">Come inside</button><button id="tno">Not now</button></div><div class="next">tap or press Enter</div></div>
 <div id="hail" hidden></div>
@@ -104,7 +105,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { HABITS, FINDS, FINDS_ALL, ERRANDS, ERRANDS_ALL, HUNT, OPENING, TAKE, KEEPSAKE } from './js/content.js?v=25';
+import { HABITS, FINDS, FINDS_ALL, ERRANDS, ERRANDS_ALL, HUNT, OPENING, TAKE, KEEPSAKE } from './js/content.js?v=26';
 import { buildWorkshopRoom } from './js/room3d.js?v=17';
 import { buildMillRoom } from './js/room_mill.js?v=17';
 import { buildForgeRoom } from './js/room_forge.js?v=17';
@@ -850,7 +851,7 @@ function step(fixed) {                                     // tests pass a fixed
   if (mode === 'in') { rm.update(dt); const lx = hero.position.x - at.x, lz = hero.position.z - at.z; if (!busy && visit && rm.atDoor(lx, lz)) visit.close(false); }
   nightNow += ((mode === 'in' ? rm.nightK() : 0) - nightNow) * Math.min(1, dt * 6); const nk = nightNow;                                  // the night of a test darkens everything
   sun.intensity = 2.5 * (1 - 0.9 * nk); hemi.intensity = 0.55 * (1 - 0.72 * nk); scene.background.copy(DAY_SKY).lerp(NIGHT_SKY, nk); scene.fog.color.copy(scene.background);
-  refreshAct();
+  refreshAct(); updateGuide(dt);
   scene.fog.near = dist + 12; scene.fog.far = dist + 46;
   // Shadows cover only what the camera can see, and are redrawn often while things move and seldom while they rest.
   const reach = Math.max(9, Math.min(24, dist * 0.42 + 5)), sc = sun.shadow.camera;
@@ -1266,7 +1267,7 @@ function filmFor(pl) {
     const sheet = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); sheet.position.y = -h / 2 - 0.05; g.add(sheet);
     add(g, box(w + 0.12, h + 0.1, 0.03, 0.01), M.cream, 0, -h / 2 - 0.05, -0.02, { cast: false }); add(g, cyl(0.06, 0.06, w + 0.3, 12), M.woodDark, 0, 0, 0, { rot: [0, 0, Math.PI / 2] }); add(g, cyl(0.04, 0.04, w + 0.2, 10), M.woodDark, 0, -h - 0.1, 0, { rot: [0, 0, Math.PI / 2] });
     rm.film = { g, v, draw, k: 0, on: false, label: cl.label }; g.visible = false;
-    v.addEventListener('ended', () => { stopFilm(); if (rm.plain && mode === 'in') toast('Walk back out through the door when you are ready.'); });
+    v.addEventListener('ended', () => { stopFilm(); if (rm.plain && mode === 'in' && !guide.on) toast('Walk back out through the door when you are ready.'); });
   }
   return rm.film;
 }
@@ -1280,12 +1281,62 @@ filmBtn.addEventListener('click', e => { e.stopPropagation(); film && film.on ? 
 if (!saved.intro && !hunt.visits.length && !places.some(pl => saved[pl.id])) {
   const op = document.getElementById('opening'); op.querySelector('h2').textContent = OPENING.title; OPENING.lines.forEach(l => { const q = document.createElement('p'); q.textContent = l; op.querySelector('.lines').append(q); });
   op.querySelector('#begin').textContent = OPENING.go; op.querySelector('small').textContent = OPENING.hint; op.hidden = false; introOn = true; look.copy(INTRO_AT); setZoom(0.5);
-  op.querySelector('#begin').addEventListener('click', () => { op.hidden = true; introOn = false; saved.intro = true; keep(); setZoom(0.38); });
+  op.querySelector('#begin').addEventListener('click', () => { op.hidden = true; introOn = false; saved.intro = true; keep(); setZoom(0.38); guide.on = true; });
 }
+// ---------- a short guide for the first house: a gold arrow, a glowing door and one line of help. It ends after the first clue ----------
+const guideEl = $('guide'), guide = { on: false, t: 0, wait: 0, tip: 0, wasIn: false, saw: false, text: '' };
+const guideMat = new THREE.MeshBasicMaterial({ color: 0xffc83d, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+const gArrow = new THREE.Group(), gDoor = new THREE.Group();
+{
+  const sh = new THREE.Shape();
+  [[0, 0.6], [0.42, 0.05], [0.15, 0.05], [0.15, -0.5], [-0.15, -0.5], [-0.15, 0.05], [-0.42, 0.05]].forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+  const flat = new THREE.Mesh(new THREE.ShapeGeometry(sh), guideMat); flat.rotation.x = -Math.PI / 2; flat.renderOrder = 30; gArrow.add(flat);
+  const spot = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 40), guideMat); spot.rotation.x = -Math.PI / 2; spot.position.y = 0.07; spot.renderOrder = 30;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.65, 14), guideMat); tip.rotation.x = Math.PI; tip.renderOrder = 30; gDoor.add(spot, tip); gDoor.userData.tip = tip; gDoor.userData.spot = spot;
+  gArrow.visible = gDoor.visible = false; scene.add(gArrow, gDoor);
+}
+// the traveler stands in a soft blue ring, so you can always pick yourself out among the villagers
+const heroRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.6, 40), new THREE.MeshBasicMaterial({ color: 0x2f8fff, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+heroRing.rotation.x = -Math.PI / 2; heroRing.position.y = 0.06; hero.add(heroRing);
+function guideSay(t) { if (guide.text === t) return; guide.text = t; guideEl.textContent = t; guideEl.hidden = !t; document.body.classList.toggle('guiding', !!t); }
+function endGuide() { guide.on = false; saved.guided = true; keep(); guideSay(''); gArrow.visible = gDoor.visible = false; }
+function updateGuide(dt) {
+  guide.t += dt; heroRing.visible = !riding; heroRing.material.opacity = 0.8 + 0.15 * Math.sin(guide.t * 3);
+  if (!guide.on) return;
+  const touch = matchMedia('(pointer: coarse)').matches, n = places.filter(pl => saved[pl.id]).length, hx = hero.position.x, hz = hero.position.z;
+  const quiet = busy || !!talk.lines || !!fly || !!ending || introOn || panelOpen;
+  let text = '', aim = null, door = null;
+  if (mode === 'in') {
+    guide.wasIn = true;
+    if (film && film.on) guide.saw = true;
+    if (n === 0 && film && film.on) text = 'Watch the short film about this habit.';
+    else if (n === 0 && film && !guide.saw) text = `${touch ? 'Tap' : 'Press'} the Watch button at the top left to see this habit.`;
+    else if (n === 0) { text = 'When you are ready, walk down to the front of the room to step back outside.'; aim = [hx, hz + 4]; }
+  } else if ((guide.saw = false) || (n === 0 && !guide.wasIn)) {
+    let best = null, bd = 1e9;
+    for (const pl of places) { if (!pl.room) continue; const x = pl.group.position.x + pl.door[0], z = pl.group.position.z + pl.door[1], d = Math.hypot(x - hx, z - hz); if (d < bd) { bd = d; best = [x, z]; } }
+    door = aim = best;
+    text = act && act.label === 'Go inside' ? (touch ? 'Tap the Go inside button.' : 'Press the Go inside button, or the E key.') : 'Follow the gold arrow to the glowing door.';
+  } else if (n === 0) text = '';
+  else if (n === 1 && hunt.clues < 1 && guide.wait < 12) guide.wait += dt;
+  else {
+    if (!quiet && !riding) guide.tip += dt;
+    text = 'Now visit any house you like. To get around faster, drive the roadster or fly the air taxi. Both are marked on the map.';
+    if (guide.tip > 16) return endGuide();
+  }
+  if (quiet) { guideSay(''); gArrow.visible = gDoor.visible = false; return; }
+  guideSay(riding ? '' : text);
+  const far = aim ? Math.hypot(aim[0] - hx, aim[1] - hz) : 0, bob = Math.sin(guide.t * 5);
+  gArrow.visible = !!aim && far > 2.2;
+  if (gArrow.visible) { const ux = (aim[0] - hx) / far, uz = (aim[1] - hz) / far, r = 1.3 + 0.14 * bob; gArrow.position.set(hx + ux * r, 0.09, hz + uz * r); gArrow.rotation.y = Math.atan2(-ux, -uz); }
+  gDoor.visible = !!door;
+  if (door) { gDoor.position.set(door[0], 0, door[1]); gDoor.userData.tip.position.y = 1.9 + 0.16 * bob; const k = 1 + 0.1 * bob; gDoor.userData.spot.scale.set(k, k, 1); }
+}
+if (saved.intro && !saved.guided) { const n = places.filter(pl => saved[pl.id]).length; if (n >= 2) { saved.guided = true; keep(); } else guide.on = true; }
 // ---------- village life, and the map ----------
 const life = buildLife({ THREE, scene, add, box, ball, mat, M, figure, places, OBST, blocked, hero });
 const vmap = makeMap({ places, hero, santa, hunt, marks: [{ name: 'Air taxi', obj: fields.plane, color: '#c62f2a' }, { name: 'Roadster', obj: fields.car, color: '#3f6aa8' }, { name: 'Sled', obj: sled3, color: '#7a5127' }, { name: 'Santa\u2019s sleigh', obj: fields.sleigh, color: '#d39a34', show: () => fields.sleigh.visible && !ending }], visited: (id) => !!saved[id], found: () => fields.list.filter(f => saved.fields.includes(f.id)), names: Object.fromEntries(places.map(pl => [pl.id, pl.hab.name])) });
-if (saved.finished && !saved.ended) sleighReady(); else if (hunt.found && hunt.santa && !saved.ended) { santa.visible = true; santaDoor(places.find(p => p.id === hunt.santa)); } else if (!hunt.visits.length && saved.intro) setTimeout(() => toast(HUNT.intro), 1200);
+if (saved.finished && !saved.ended) sleighReady(); else if (hunt.found && hunt.santa && !saved.ended) { santa.visible = true; santaDoor(places.find(p => p.id === hunt.santa)); } else if (!hunt.visits.length && saved.intro && saved.guided) setTimeout(() => toast(HUNT.intro), 1200);
 $('again').addEventListener('click', (e) => { e.stopPropagation(); if (!confirm('Start a new game? This clears your stamps, your sights and your Santa clues.')) return; try { localStorage.removeItem(SAVE); } catch { /* nothing saved */ } location.reload(); });
 // snow ramps for the roadster: low mounds with two small flags, set beside the roads and well away from every building
 { const cands = []; for (let x = -26; x <= 52; x += 1.5) for (let z = -18; z <= 44; z += 1.5) cands.push([x, z]); cands.sort((p, q) => ((p[0] * 7 + p[1] * 13) % 5) - ((q[0] * 7 + q[1] * 13) % 5)); var rampSpots = cands.filter(([x, z]) => { const rd = roadDist(x, z); return rd > 1.6 && rd < 3.2 && openGround(x, z, 0.4) && Math.hypot(x + 14, z + 8.5) > 13 && Math.hypot(x - 3, z - 14.6) > 9; }); }
@@ -1296,7 +1347,7 @@ for (const [x, z] of rampSpots) {
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); add(g, ball(1), M.snow, 0, -0.05, 0, { scale: [1.25, 0.42, 1.25] });
   for (const [sd, col] of [[-1, 0xc62f2a], [1, 0x2f6a45]]) { add(g, cyl(0.025, 0.025, 0.75, 6), M.woodDark, sd * 1.25, 0.37, 0); add(g, box(0.3, 0.18, 0.02, 0.005), mat(col), sd * 1.25 + 0.16, 0.64, 0, { cast: false }); }
 }
-window.__t3 = { stunt, RAMPS, boostCar, ride, riding: () => riding, driveCar: () => { rideObj = fields.car; riding = true; ride.x = ride.z = 0; hero.position.copy(fields.car.position); facing = fields.car.rotation.y; }, showKeep, intro: () => introOn, rideSleigh, sleighReady, ending: () => ending, mug, cocoa, landPlane, keys, fields, startFlight, startFinale, drawBook, flying: () => fly, film: () => film, playFilm, stopFilm, life, vmap, setLook, blocked, santaDoor, OBST, hunt, santa, wake, talkTo, land, KEEP_CLEAR, BLOCKS, stillCells, places, goInside, celebrate, lamps, state: () => ({ mode, busy, act: act && act.label, talking: !!talk.lines, visit: !!visit, at: cur.id }), music, deer, TUNES, NOTE, hero, frames: () => frames, step, setZoom, startGesture, idle, sign, nextLine, leaveTalk, talk: () => ({ i: talk.i, n: talk.lines && talk.lines.length, offer: !!talk.offer }), finds, sled3, saved, ride: () => riding, renderer, scene, composer, sun, ao: () => aoPass, pace: () => ({ activeFor: Math.round(activeUntil - performance.now()), quality, drawn, skipped }), setQuality, quality: () => quality, POOL, SPOTS,
+window.__t3 = { guide, guideState: () => ({ busy, talk: !!talk.lines, fly: !!fly, ending: !!ending, introOn, panelOpen, mode }), stunt, RAMPS, boostCar, ride, riding: () => riding, driveCar: () => { rideObj = fields.car; riding = true; ride.x = ride.z = 0; hero.position.copy(fields.car.position); facing = fields.car.rotation.y; }, showKeep, intro: () => introOn, rideSleigh, sleighReady, ending: () => ending, mug, cocoa, landPlane, keys, fields, startFlight, startFinale, drawBook, flying: () => fly, film: () => film, playFilm, stopFilm, life, vmap, setLook, blocked, santaDoor, OBST, hunt, santa, wake, talkTo, land, KEEP_CLEAR, BLOCKS, stillCells, places, goInside, celebrate, lamps, state: () => ({ mode, busy, act: act && act.label, talking: !!talk.lines, visit: !!visit, at: cur.id }), music, deer, TUNES, NOTE, hero, frames: () => frames, step, setZoom, startGesture, idle, sign, nextLine, leaveTalk, talk: () => ({ i: talk.i, n: talk.lines && talk.lines.length, offer: !!talk.offer }), finds, sled3, saved, ride: () => riding, renderer, scene, composer, sun, ao: () => aoPass, pace: () => ({ activeFor: Math.round(activeUntil - performance.now()), quality, drawn, skipped }), setQuality, quality: () => quality, POOL, SPOTS,
   probe(n = 40) {                                          // how much work one frame is: pieces drawn, triangles, lights, and time
     const gl = renderer.getContext(), info = renderer.info; info.autoReset = false; info.reset(); step(1 / 30); const calls = info.render.calls, tris = info.render.triangles; info.autoReset = true;
     let lights = 0, meshes = 0; scene.traverseVisible(o => { if (o.isLight) lights++; if (o.isMesh) meshes++; });

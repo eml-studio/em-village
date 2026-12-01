@@ -1,7 +1,7 @@
 // The inside of Wren's workshop: one room with the front left open, like a dollhouse, and the lamp bench in it.
 // Everything is placed in the building's own coordinates (x right, y up, z toward the camera), so the room
 // sits exactly where the building stands outside.
-import { HABITS } from './content.js?v=25';
+import { HABITS } from './content.js?v=26';
 
 export function buildWorkshopRoom({ THREE, add, box, cyl, ball, mat, M, C }) {
   const P = HABITS.experimentation.play;

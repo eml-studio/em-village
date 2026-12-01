@@ -3,7 +3,7 @@
 // Choose and Say are the same in every building. The middle beat is the building's own small activity (DO below).
 // The room hands over a "bench": reset(), set(settings), run(settings, seconds), stop() and status().
 // status() gives { k, ends: [left, right], rows: [{ text, dim }] } for the strip at the top of the panel.
-import { HABITS, millOutcome } from './content.js?v=25';
+import { HABITS, millOutcome } from './content.js?v=26';
 import { ICONS, askVillager, warmVillager } from './visit.js?v=3';   // v=3: a browser may still hold an older file without these exports
 export { ICONS };
 

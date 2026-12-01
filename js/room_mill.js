@@ -1,6 +1,6 @@
 // The inside of Odo's mill. Everything that drives the flour is in view, in a line from right to left:
 // water gate and flume, water wheel (outside the right wall), belt, big gear, small gear, millstones, chute, sack.
-import { HABITS, millOutcome } from './content.js?v=25';
+import { HABITS, millOutcome } from './content.js?v=26';
 import { makeShell, plaque, waterWheel } from './roomkit.js?v=8';
 
 export function buildMillRoom(ctx) {
