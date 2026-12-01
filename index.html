@@ -41,6 +41,7 @@
   #book .st b { display: block; font-size: 20px; line-height: 1; margin-bottom: 4px; } #book .st.got { border-style: solid; color: #1f3a6e; background: #fff; font-weight: 700; box-shadow: 0 2px 0 rgba(31,58,110,.15); }
   #book .chips { display: flex; flex-wrap: wrap; gap: 6px; } #book .chips span { border: 2px dashed #b7c5df; border-radius: 999px; padding: 4px 10px; color: #8a97b3; } #book .chips span.got { border: 2px solid #2f6a6a; color: #1f3a6e; background: #e6f3ef; font-weight: 700; }
   #book p { text-align: center; margin: 10px 0 0; color: #5b6b8c; }
+  #boost { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); z-index: 6; border: 2px solid #fff; background: #c62f2a; color: #fff; border-radius: 999px; padding: 9px 26px; font: 700 15px "Helvetica Neue", Arial, sans-serif; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.25); } #boost[hidden] { display: none; } #boost.jump { background: #d39a34; color: #1f2a3a; animation: boostPulse .45s ease-in-out infinite alternate; } @keyframes boostPulse { to { transform: translateX(-50%) scale(1.14); } }
   #again { position: fixed; left: 12px; top: 208px; z-index: 4; border: 2px solid #1f3a6e; background: rgba(255,255,255,.92); color: #1f3a6e; border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; } body.inside #again { display: none; }
   #opening, #keep { position: fixed; inset: 0; z-index: 32; display: grid; place-items: center; } #opening { background: linear-gradient(rgba(12,20,48,.2), rgba(12,20,48,.62)); } #keep { background: rgba(12,20,48,.72); } #opening[hidden], #keep[hidden] { display: none; }
   #opening .sheet, #keep .sheet { background: #fffaf0; border: 3px solid #1f3a6e; border-radius: 18px; padding: 20px 26px 20px; width: min(620px, calc(100vw - 30px)); max-height: calc(100vh - 40px); overflow: auto; text-align: center; color: #1f3a6e; }
@@ -73,6 +74,7 @@
 <div id="carrying" hidden></div>
 <button id="again">Start over</button>
 <button id="act" hidden></button>
+<button id="boost" hidden>Boost</button>
 <div id="talk" hidden><div class="who"></div><div class="text"></div><div class="choice" hidden><button id="tin">Come inside</button><button id="tno">Not now</button></div><div class="next">tap or press Enter</div></div>
 <div id="hail" hidden></div>
 <div id="clues"></div>
@@ -108,7 +110,7 @@ import { buildMillRoom } from './js/room_mill.js?v=17';
 import { buildForgeRoom } from './js/room_forge.js?v=17';
 import { waterWheel } from './js/roomkit.js?v=9';
 import { openVisit3D, ICONS } from './js/visit3d.js?v=17';
-import { SITES, openGround, FIELDS, TOUR } from './js/village.js?v=8';
+import { SITES, openGround, FIELDS, TOUR, inPond, roadDist } from './js/village.js?v=8';
 import { buildFields } from './js/fields.js?v=10';
 import { buildLife } from './js/life.js?v=8';
 import { makeMap } from './js/minimap.js?v=9';
@@ -711,12 +713,37 @@ function step(fixed) {                                     // tests pass a fixed
   if (!vx && !vz && target) { const dx = target.x - hero.position.x, dz = target.z - hero.position.z, d = Math.hypot(dx, dz); if (d < 0.12) target = null; else { vx = dx / d; vz = dz / d; } }
   if (fly || ending) vx = vz = 0;
   if (riding) {                                              // on the sled you glide: it is slow to start and slow to stop
-    const d0 = Math.hypot(vx, vz) || 1; ride.x += (vx / d0 * 6.4 - ride.x) * Math.min(1, dt * 1.8); ride.z += (vz / d0 * 6.4 - ride.z) * Math.min(1, dt * 1.8);
+    const isCar = rideObj === fields.car, st = stunt, onIce = isCar && inPond(hero.position.x, hero.position.z);
+    if (isCar && st.boost > 0 && !vx && !vz) { vx = Math.sin(facing); vz = Math.cos(facing); }
+    const top = isCar && st.boost > 0 ? 11.5 : 6.4, grip = st.air ? 0.25 : onIce ? 0.55 : st.boost > 0 ? 3.2 : 1.8;
+    if (isCar) {                                             // the car steers: it turns toward where you point and always rolls the way it faces, with no sideways slide off the ice
+      let d = 0, steer = 0; const want = vx || vz;
+      if (want && !st.air) { d = Math.atan2(vx, vz) - facing; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; const rate = (onIce ? 1.5 : 3.6) * (0.45 + 0.55 * Math.min(1, st.spd / 3)); steer = Math.max(-rate * dt, Math.min(rate * dt, d)); facing += steer; }
+      const goal = want ? top * Math.max(0.4, Math.cos(d)) : 0; if (!st.air) st.spd += (goal - st.spd) * Math.min(1, dt * (want ? (st.boost > 0 ? 4 : 2.2) : onIce ? 0.5 : 2.4));
+      const g = st.air ? 0 : onIce ? 1.3 : 14; ride.x += (Math.sin(facing) * st.spd - ride.x) * Math.min(1, dt * g); ride.z += (Math.cos(facing) * st.spd - ride.z) * Math.min(1, dt * g);
+      st.lean += ((dt > 0 ? -steer / dt * 0.035 * Math.min(1, st.spd / 5) : 0) - st.lean) * Math.min(1, dt * 8);
+    } else { const d0 = Math.hypot(vx, vz) || 1; ride.x += (vx / d0 * top - ride.x) * Math.min(1, dt * grip); ride.z += (vz / d0 * top - ride.z) * Math.min(1, dt * grip); }
     const nx = hero.position.x + ride.x * dt, nz = hero.position.z + ride.z * dt;
-    if (!blocked(nx, hero.position.z)) hero.position.x = nx; else ride.x *= -0.2; if (!blocked(hero.position.x, nz)) hero.position.z = nz; else ride.z *= -0.2;
-    const sp = Math.hypot(ride.x, ride.z); if (sp > 0.4) { let d = Math.atan2(ride.x, ride.z) - facing; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; facing += d * Math.min(1, dt * 6); }
+    if (!blocked(nx, hero.position.z)) hero.position.x = nx; else { ride.x *= -0.2; st.spd *= 0.5; } if (!blocked(hero.position.x, nz)) hero.position.z = nz; else { ride.z *= -0.2; st.spd *= 0.5; }
+    const sp = Math.hypot(ride.x, ride.z); if (sp > 0.4 && !isCar) { let d = Math.atan2(ride.x, ride.z) - facing; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; facing += d * Math.min(1, dt * 6); }
     if (target && Math.hypot(target.x - hero.position.x, target.z - hero.position.z) < 0.6) target = null;
-    rideObj.position.copy(hero.position); rideObj.rotation.y = facing; vx = vz = 0; idle.wait = 2.2; idle.name = null;
+    if (isCar) {                                             // the roadster's tricks: a boost, a hop with a flip, a spin on the ice
+      const bx = hero.position.x - Math.sin(facing) * 1.0, bz = hero.position.z - Math.cos(facing) * 1.0, turn = (() => { if (!vx && !vz) return 0; let d = Math.atan2(vx, vz) - facing; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; })();
+      st.cool = Math.max(0, st.cool - dt); st.lastTurn = turn;
+      if (st.boost > 0) { st.boost -= dt; for (const sd of [-0.3, 0.3]) if (Math.random() < dt * 40) spark(bx + Math.cos(facing) * sd, hero.position.y + 0.3 + Math.random() * 0.12, bz - Math.sin(facing) * sd, Math.random() < 0.5 ? 0xffb03a : 0xff6a2a, 0.25, 0.3 + Math.random() * 0.3); if (!st.air && Math.random() < dt * 22) spark(bx + (Math.random() - 0.5) * 0.9, 0.12, bz + (Math.random() - 0.5) * 0.9, 0xffffff, 0.9, 0.45); }
+      if (!st.air && sp > 4.5) { const rp = RAMPS.find(r => Math.hypot(hero.position.x - r[0], hero.position.z - r[1]) < 0.85); if (rp) launch(st.boost > 0 ? 7.4 : 4.4, st.boost > 0 ? 2 : 1, turn); }
+      if (!st.air && st.spin <= 0 && st.cool <= 0 && onIce && sp > 3.2 && Math.abs(turn) > 0.9) { st.spin = 1; st.spinDir = Math.sign(turn); st.cool = 2.2; ring(5); }
+      if (st.air) {
+        st.vy -= 13 * dt; st.y += st.vy * dt; st.ta += dt; const k = Math.min(1, st.ta / st.T), e = k * k * (3 - 2 * k), a = e * Math.PI * 2 * st.turns;
+        st.rx = st.axis === 'x' ? a : 0; st.rz = st.axis === 'z' ? a * st.dir : 0;
+        if (st.y <= 0 && st.vy < 0) { st.air = false; st.y = 0; st.rx = st.rz = 0; st.land = 0.3; st.cool = 0.5; ring(2); for (let q = 0; q < 16; q++) spark(hero.position.x + (Math.random() - 0.5) * 1.6, 0.1, hero.position.z + (Math.random() - 0.5) * 1.6, 0xffffff, 0.7 + Math.random() * 0.8, 0.5 + Math.random() * 0.4); if (!saved.flipped) { saved.flipped = true; keep(); toast('First flip!'); } }
+      }
+      if (st.land > 0) st.land = Math.max(0, st.land - dt);
+      if (st.spin > 0) st.spin = Math.max(0, st.spin - dt / 1.1);
+      const sk = 1 - st.spin, spinA = st.spin > 0 ? st.spinDir * Math.PI * 4 * (sk * sk * (3 - 2 * sk)) : 0, lift = 0.45 * (1 - Math.cos(st.rx || st.rz)) + (st.land > 0 ? Math.sin((1 - st.land / 0.3) * Math.PI) * 0.1 : 0);
+      hero.position.y = st.y + lift; st.yaw = spinA;
+    }
+    rideObj.position.copy(hero.position); rideObj.rotation.y = facing + (isCar ? stunt.yaw : 0); if (isCar) { rideObj.rotation.order = 'YXZ'; rideObj.rotation.x = stunt.rx; rideObj.rotation.z = stunt.rz + (stunt.air ? 0 : stunt.lean); } vx = vz = 0; idle.wait = 2.2; idle.name = null;
   }
   const l = Math.hypot(vx, vz), u = hero.userData;
   if (l > 0) {
@@ -736,7 +763,7 @@ function step(fixed) {                                     // tests pass a fixed
     }
   } else phase *= 0.8;
   const sw = Math.sin(phase) * (l > 0 ? 0.7 : 0);
-  hero.rotation.y = facing; u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw; u.arms[0].rotation.x = -sw * 0.8; u.arms[1].rotation.x = sw * 0.8;
+  hero.rotation.order = 'YXZ'; { const inCar = riding && rideObj === fields.car; hero.rotation.set(inCar ? stunt.rx : 0, facing + (inCar ? stunt.yaw : 0), inCar ? stunt.rz : 0); if (!inCar && !fly && !ending && mode === 'out' && hero.position.y !== 0 && !riding) hero.position.y = 0; } u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw; u.arms[0].rotation.x = -sw * 0.8; u.arms[1].rotation.x = sw * 0.8;
   u.arms[0].rotation.z = u.arms[1].rotation.z = 0; u.head.rotation.set(0, 0, 0); u.body.rotation.x = 0;
   u.body.position.y = l > 0 ? Math.abs(Math.sin(phase)) * 0.07 : 0;
   u.body.scale.y = 1 + (l > 0 ? 0 : Math.sin(t * 2.1) * 0.012);                        // breathing
@@ -1055,6 +1082,15 @@ const openSpot = (x, z, r) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(q
 function nearOpen(x, z, r) { for (let d = 0; d < 16; d += 0.8) for (let a = 0; a < 6.28; a += 0.5) { const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (openSpot(px, pz, r)) return [px, pz]; if (d === 0) break; } return [-17, -8]; }
 function landPlane() { if (!fly || fly.land) return; const sp = nearOpen(fly.x + Math.sin(fly.yaw) * 6, fly.z + Math.cos(fly.yaw) * 4, 2.4); fly.land = { x0: fly.x, z0: fly.z, h0: fly.h, x: sp[0], z: sp[1], k: 0 }; target = null; }
 function endFlight() { fadeThen(() => { const pl = fields.plane, at = nearOpen(fly.x + Math.cos(fly.yaw) * 1.9, fly.z - Math.sin(fly.yaw) * 1.9, 0.3); setZoom(fly.zoom); pl.position.set(fly.x, 0, fly.z); pl.rotation.set(0, fly.yaw, 0); fly = null; hero.visible = true; hero.position.set(at[0], 0, at[1]); look.copy(hero.position); }); }
+const stunt = { spd: 0, lean: 0, boost: 0, cool: 0, air: false, y: 0, vy: 0, ta: 0, T: 1, turns: 1, axis: 'x', dir: 1, rx: 0, rz: 0, yaw: 0, spin: 0, spinDir: 1, land: 0 };
+const RAMPS = [];                                            // low snow ramps beside the roads, filled in once the village stands
+function launch(vy, turns, turn) { const st = stunt; if (st.air) return; st.air = true; st.vy = vy; st.y = 0.01; st.ta = 0; st.T = 2 * vy / 13; st.turns = turns; st.axis = Math.abs(turn) > 0.35 ? 'z' : 'x'; st.dir = turn > 0 ? -1 : 1; st.spin = 0; ring(7); }
+function boostCar() {                                        // first press: a burst of speed. Pressed again during the burst: a hop and a flip
+  if (!riding || rideObj !== fields.car || busy || mode !== 'out' || stunt.air) return;
+  if (stunt.boost > 0.05 && stunt.cool <= 0) { const hx = hero.position.x, hz = hero.position.z; let hit = 0; for (let a = 0; a < 8; a++) if (blocked(hx + Math.cos(a * 0.785) * 1.1, hz + Math.sin(a * 0.785) * 1.1)) hit++; if (hit < 3) launch(5.6, 1, stunt.lastTurn || 0); else toast('There is not enough room to jump here.'); }
+  else if (stunt.cool <= 0) { stunt.boost = 1.5; ring(4); }
+}
+const stopStunts = () => { Object.assign(stunt, { spd: 0, lean: 0, boost: 0, air: false, y: 0, vy: 0, rx: 0, rz: 0, yaw: 0, spin: 0, land: 0 }); hero.position.y = 0; fields.car.position.y = 0; fields.car.rotation.x = fields.car.rotation.z = 0; };
 const ride = { x: 0, z: 0 }, hailEl = $('hail'), hailAt = new THREE.Vector3();
 function toast(text) { toastEl.textContent = text; toastEl.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('show'), 6500); }
 
@@ -1073,6 +1109,8 @@ $('tin').addEventListener('click', e => { e.stopPropagation(); if (!talk.lines) 
 $('tno').addEventListener('click', e => { e.stopPropagation(); endTalk(true); });
 talkEl.addEventListener('click', nextLine);
 actEl.addEventListener('click', e => { e.stopPropagation(); act && act.fn(); });
+$('boost').addEventListener('click', e => { e.stopPropagation(); boostCar(); }); $('boost').addEventListener('pointerdown', e => e.stopPropagation());
+addEventListener('keydown', e => { if (typing(e) || e.repeat) return; if (e.key === 'b' || e.key === 'B') boostCar(); });
 addEventListener('keydown', e => { if (typing(e)) return; if (e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E') { if (talk.lines) { e.preventDefault(); if (talk.offer && talk.i >= talk.lines.length - 1) $('tin').click(); else nextLine(); } else if (act && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); act.fn(); } } });
 function refreshAct() {
   let a = null;
@@ -1091,11 +1129,13 @@ function refreshAct() {
     else if (santa.visible && hero.position.distanceTo(santa.position) < 1.7) a = { label: 'Talk to Santa', fn: () => say('Santa', HUNT.santaAgain(places.filter(pl => saved[pl.id]).length)) };
     else if (f) a = { label: 'Pick up', fn: () => pickUp(f) };
     else if (!riding && hero.position.distanceTo(sled3.position) < 1.3) a = { label: 'Ride the sled', fn: () => { rideObj = sled3; riding = true; ride.x = ride.z = 0; hero.position.copy(sled3.position); facing = sled3.rotation.y; } };
-    else if (!riding && hero.position.distanceTo(fields.car.position) < 1.7) a = { label: 'Drive the roadster', fn: () => { rideObj = fields.car; riding = true; ride.x = ride.z = 0; hero.position.copy(fields.car.position); facing = fields.car.rotation.y; } };
+    else if (!riding && hero.position.distanceTo(fields.car.position) < 1.7) a = { label: 'Drive the roadster', fn: () => { stunt.spd = 0; toast(matchMedia('(pointer: coarse)').matches ? 'Tap Boost for a burst of speed. When the button turns gold and says Jump, tap it again to flip.' : 'Press B for a burst of speed. When the button turns gold and says Jump, press B again to flip.'); rideObj = fields.car; riding = true; ride.x = ride.z = 0; hero.position.copy(fields.car.position); facing = fields.car.rotation.y; } };
     else if (!riding && hero.position.distanceTo(fields.plane.position) < 2.6) a = { label: 'Fly the air taxi', fn: startFlight };
-    else if (riding) a = { label: rideObj === sled3 ? 'Step off the sled' : 'Get out of the roadster', fn: () => { riding = false; ride.x = ride.z = 0; const sx = hero.position.x + Math.cos(facing) * 0.8, sz = hero.position.z - Math.sin(facing) * 0.8; if (!blocked(sx, sz)) hero.position.set(sx, 0, sz); } };
+    else if (riding) a = { label: rideObj === sled3 ? 'Step off the sled' : 'Get out of the roadster', fn: () => { if (stunt.air) return; stopStunts(); riding = false; ride.x = ride.z = 0; const sx = hero.position.x + Math.cos(facing) * 0.8, sz = hero.position.z - Math.sin(facing) * 0.8; if (!blocked(sx, sz)) hero.position.set(sx, 0, sz); } };
   }
   if (!a && mode === 'in' && !busy && !talk.lines && cur.room.poke) { const pk = cur.room.poke; if (Math.hypot(hero.position.x - cur.group.position.x - pk.at[0], hero.position.z - cur.group.position.z - pk.at[1]) < 1.0) a = { label: pk.piece.label, fn: () => pk.piece.go(ring) }; }   // each room has one thing to try
+  { const bEl = $('boost'), showB = riding && rideObj === fields.car && mode === 'out' && !busy; if (bEl.hidden === showB) bEl.hidden = !showB;
+    if (showB) { const key = matchMedia('(pointer: coarse)').matches ? '' : ' (B)', lab = stunt.air ? 'Flying!' : stunt.boost > 0.05 ? 'Jump!' + key : 'Boost' + key; if (bEl.textContent !== lab) { bEl.textContent = lab; bEl.classList.toggle('jump', stunt.boost > 0.05 && !stunt.air); } } }
   if ((a && a.label) !== (act && act.label)) { act = a; actEl.hidden = !a; if (a) actEl.textContent = a.label; } else if (a) act = a;
 }
 function fadeThen(fn) { busy = true; target = null; fadeEl.classList.add('on'); setTimeout(() => { fn(); fadeEl.classList.remove('on'); busy = false; }, 400); }
@@ -1247,7 +1287,16 @@ const life = buildLife({ THREE, scene, add, box, ball, mat, M, figure, places, O
 const vmap = makeMap({ places, hero, santa, hunt, marks: [{ name: 'Air taxi', obj: fields.plane, color: '#c62f2a' }, { name: 'Roadster', obj: fields.car, color: '#3f6aa8' }, { name: 'Sled', obj: sled3, color: '#7a5127' }, { name: 'Santa\u2019s sleigh', obj: fields.sleigh, color: '#d39a34', show: () => fields.sleigh.visible && !ending }], visited: (id) => !!saved[id], found: () => fields.list.filter(f => saved.fields.includes(f.id)), names: Object.fromEntries(places.map(pl => [pl.id, pl.hab.name])) });
 if (saved.finished && !saved.ended) sleighReady(); else if (hunt.found && hunt.santa && !saved.ended) { santa.visible = true; santaDoor(places.find(p => p.id === hunt.santa)); } else if (!hunt.visits.length && saved.intro) setTimeout(() => toast(HUNT.intro), 1200);
 $('again').addEventListener('click', (e) => { e.stopPropagation(); if (!confirm('Start a new game? This clears your stamps, your sights and your Santa clues.')) return; try { localStorage.removeItem(SAVE); } catch { /* nothing saved */ } location.reload(); });
-window.__t3 = { showKeep, intro: () => introOn, rideSleigh, sleighReady, ending: () => ending, mug, cocoa, landPlane, keys, fields, startFlight, startFinale, drawBook, flying: () => fly, film: () => film, playFilm, stopFilm, life, vmap, setLook, blocked, santaDoor, OBST, hunt, santa, wake, talkTo, land, KEEP_CLEAR, BLOCKS, stillCells, places, goInside, celebrate, lamps, state: () => ({ mode, busy, act: act && act.label, talking: !!talk.lines, visit: !!visit, at: cur.id }), music, deer, TUNES, NOTE, hero, frames: () => frames, step, setZoom, startGesture, idle, sign, nextLine, leaveTalk, talk: () => ({ i: talk.i, n: talk.lines && talk.lines.length, offer: !!talk.offer }), finds, sled3, saved, ride: () => riding, renderer, scene, composer, sun, ao: () => aoPass, pace: () => ({ activeFor: Math.round(activeUntil - performance.now()), quality, drawn, skipped }), setQuality, quality: () => quality, POOL, SPOTS,
+// snow ramps for the roadster: low mounds with two small flags, set beside the roads and well away from every building
+{ const cands = []; for (let x = -26; x <= 52; x += 1.5) for (let z = -18; z <= 44; z += 1.5) cands.push([x, z]); cands.sort((p, q) => ((p[0] * 7 + p[1] * 13) % 5) - ((q[0] * 7 + q[1] * 13) % 5)); var rampSpots = cands.filter(([x, z]) => { const rd = roadDist(x, z); return rd > 1.6 && rd < 3.2 && openGround(x, z, 0.4) && Math.hypot(x + 14, z + 8.5) > 13 && Math.hypot(x - 3, z - 14.6) > 9; }); }
+for (const [x, z] of rampSpots) {
+  if (RAMPS.length >= 4) break; let ok = !inPond(x, z, 1.5) && places.every(pl => Math.hypot(pl.group.position.x - x, pl.group.position.z - z) > 6.5) && fields.list.every(f => Math.hypot(f.at[0] - x, f.at[1] - z) > 4.5) && RAMPS.every(r => Math.hypot(r[0] - x, r[1] - z) > 14);
+  for (let a = 0; ok && a < 8; a++) for (const r of [0, 1.2, 2.4, 3.4]) if (blocked(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r)) ok = false;
+  if (!ok) continue; RAMPS.push([x, z]);
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); add(g, ball(1), M.snow, 0, -0.05, 0, { scale: [1.25, 0.42, 1.25] });
+  for (const [sd, col] of [[-1, 0xc62f2a], [1, 0x2f6a45]]) { add(g, cyl(0.025, 0.025, 0.75, 6), M.woodDark, sd * 1.25, 0.37, 0); add(g, box(0.3, 0.18, 0.02, 0.005), mat(col), sd * 1.25 + 0.16, 0.64, 0, { cast: false }); }
+}
+window.__t3 = { stunt, RAMPS, boostCar, ride, riding: () => riding, driveCar: () => { rideObj = fields.car; riding = true; ride.x = ride.z = 0; hero.position.copy(fields.car.position); facing = fields.car.rotation.y; }, showKeep, intro: () => introOn, rideSleigh, sleighReady, ending: () => ending, mug, cocoa, landPlane, keys, fields, startFlight, startFinale, drawBook, flying: () => fly, film: () => film, playFilm, stopFilm, life, vmap, setLook, blocked, santaDoor, OBST, hunt, santa, wake, talkTo, land, KEEP_CLEAR, BLOCKS, stillCells, places, goInside, celebrate, lamps, state: () => ({ mode, busy, act: act && act.label, talking: !!talk.lines, visit: !!visit, at: cur.id }), music, deer, TUNES, NOTE, hero, frames: () => frames, step, setZoom, startGesture, idle, sign, nextLine, leaveTalk, talk: () => ({ i: talk.i, n: talk.lines && talk.lines.length, offer: !!talk.offer }), finds, sled3, saved, ride: () => riding, renderer, scene, composer, sun, ao: () => aoPass, pace: () => ({ activeFor: Math.round(activeUntil - performance.now()), quality, drawn, skipped }), setQuality, quality: () => quality, POOL, SPOTS,
   probe(n = 40) {                                          // how much work one frame is: pieces drawn, triangles, lights, and time
     const gl = renderer.getContext(), info = renderer.info; info.autoReset = false; info.reset(); step(1 / 30); const calls = info.render.calls, tris = info.render.triangles; info.autoReset = true;
     let lights = 0, meshes = 0; scene.traverseVisible(o => { if (o.isLight) lights++; if (o.isMesh) meshes++; });
