@@ -350,8 +350,9 @@ Object.assign(HABITS, {
 // say: what the villager tells you. card: the short form kept on the clue card.
 export const HUNT = {
   title: 'Find Santa',
-  intro: 'Santa is hiding in one of the 18 buildings. Visit the villagers. Each one will tell you something about where he went.',
-  none: 'Visit a villager to get your first clue.',
+  intro: 'Santa is hiding in one of the 18 buildings. Step into the houses. After each visit, the villager will tell you something about where he went.',
+  none: 'Step into a house and see its habit. Then the villager gives you your first clue.',
+  tease: 'Step inside and see my habit first. Then I will tell you what I know about Santa.',
   district: {
     'Curiosity': { say: 'Are you looking for Santa? I saw him this morning. He walked north, up toward the red roofs.', card: 'He went north, to the red roofs.' },
     'Connections': { say: 'Are you looking for Santa? I saw him this morning. He walked toward the blue roofs, in the middle of the village.', card: 'He went to the blue roofs, in the middle of the village.' },
@@ -381,3 +382,37 @@ export const HUNT = {
   sleighStep: { 6: 'Sleigh power 6 of 18. The sleigh\u2019s runners have begun to glow.', 12: 'Sleigh power 12 of 18. The reindeer are harnessed and stamping to go.' },
   found: (place) => `You found Santa at the ${place}. Merry Christmas!`, foundCard: (place) => `You found Santa at the ${place}.`
 };
+
+// ---------- the opening, shown once to a new player ----------
+export const OPENING = {
+  title: 'The EM Village',
+  lines: ['An entrepreneurial mindset is a way of working: stay curious, connect what you learn, and make something that helps people.',
+    'It is built from 18 small habits. Each house in this village keeps one. Red roofs are for curiosity, blue for connections, gold for creating value.',
+    'Tonight Santa’s sleigh sits dark in the snow. It will not fly. Santa has gone looking for help, and nobody knows which house he is in.',
+    'Step into the houses. In each one, a villager will show you a habit and then give you a clue. Follow the clues to find Santa, then visit all 18 houses for a sleigh ride with him to a very special occasion.'],
+  go: 'Begin', hint: 'Arrow keys or tap to walk. Walk up to a door to go in.'
+};
+
+// ---------- what to take with you: each habit in one line, and one small thing to try ----------
+export const TAKE = {
+  inquisitiveness: ['Ask questions that deepen your understanding.', 'Next time something seems settled, ask one more question.'],
+  contrarian: ['Give alternatives a chance before defending your first idea.', 'Before you choose, ask what the thing is really for, and find one more way to do it.'],
+  opportunity: ['Discover where people need something better.', 'Watch someone at work this week, and notice where they struggle.'],
+  experimentation: ['Plan tests that reveal whether an idea holds up.', 'Change one thing, keep the rest the same, and watch what happens.'],
+  ambiguity: ['Stay with uncertainty long enough to understand the problem.', 'When things are unclear, name what you do not yet know.'],
+  future: ['Prepare for several futures and watch for change.', 'Picture two different tomorrows, and ask what you would do in each.'],
+  creativity: ['Borrow a useful principle and make it fit.', 'When you are stuck, ask how nature solves it.'],
+  systems: ['Understand the pattern that keeps producing the problem.', 'When a problem keeps coming back, follow it upstream.'],
+  synthesis: ['Bring sources together into an understanding you can explain.', 'Take two sources that disagree, and say in your own words how they fit.'],
+  implications: ['Think through what could happen next.', 'Before you decide, ask “and then what?” three times.'],
+  strategic: ['Plan the sequence, then adjust as you learn.', 'Put your steps in a line, and find the ones everything else waits on.'],
+  risk: ['Identify possible failures while there is time to respond.', 'Name the one thing most likely to go wrong, and decide who will watch it.'],
+  value: ['Judge value from the recipient’s point of view.', 'Before you polish everything, find the one part that matters most to them.'],
+  customer: ['Let people show you what they need.', 'Sit with the people you are helping, watch and listen, and let them show you.'],
+  impact: ['Find out whether an early success can work more widely.', 'Ask what made it work, and whether that can grow.'],
+  social: ['Include the people and consequences that are easy to overlook.', 'Before you finish, ask who else will live with what you made.'],
+  persistence: ['Learn from difficulty and carry that learning forward.', 'Write down what you have tried, and take the next small step.'],
+  resourcefulness: ['Meet the need with the resources available.', 'Ask what the missing thing was really for, and look around for something that can do that job.']
+};
+export const KEEPSAKE = { found: 'You found Santa!', foundLead: 'Here is what you have met so far. There is more behind the other doors.', end: 'What to take with you', endLead: 'The 18 habits of the entrepreneurial mindset, each in one line, with one small thing to try.',
+  pick: 'One to try this week', met: 'The habits you have met', go: 'Keep going', button: 'What to take with you' };

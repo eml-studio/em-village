@@ -24,7 +24,7 @@
 #carrying { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 4; background: #fff6d8; border: 2px solid var(--gold); color: #5a3f00; border-radius: 999px; padding: 5px 14px; font: 700 13px "Helvetica Neue", Arial, sans-serif; white-space: nowrap; }
 #carrying[hidden] { display: none; } body.inside #carrying { display: none; }
 #finds { font-size: 11px; margin-left: 4px; white-space: nowrap; } #finds[hidden] { display: none; }
-#again { position: fixed; left: 12px; top: 92px; background: none; border: 0; color: #5b6b8c; text-decoration: underline; font-size: 13px; cursor: pointer; }
+#again { position: fixed; left: 12px; top: 208px; z-index: 4; border: 2px solid #1f3a6e; background: rgba(255,255,255,.92); color: #1f3a6e; border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
 #toast { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -20px); z-index: 7; opacity: 0; pointer-events: none; background: #fff6d8; border: 2px solid var(--gold);
   color: #5a3f00; border-radius: 14px; padding: 10px 16px; font: 600 16px "Helvetica Neue", Arial, sans-serif; max-width: min(520px, 90vw); text-align: center; transition: opacity .4s, transform .4s; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }

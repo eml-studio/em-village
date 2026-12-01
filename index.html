@@ -41,6 +41,15 @@
   #book .st b { display: block; font-size: 20px; line-height: 1; margin-bottom: 4px; } #book .st.got { border-style: solid; color: #1f3a6e; background: #fff; font-weight: 700; box-shadow: 0 2px 0 rgba(31,58,110,.15); }
   #book .chips { display: flex; flex-wrap: wrap; gap: 6px; } #book .chips span { border: 2px dashed #b7c5df; border-radius: 999px; padding: 4px 10px; color: #8a97b3; } #book .chips span.got { border: 2px solid #2f6a6a; color: #1f3a6e; background: #e6f3ef; font-weight: 700; }
   #book p { text-align: center; margin: 10px 0 0; color: #5b6b8c; }
+  #again { position: fixed; left: 12px; top: 208px; z-index: 4; border: 2px solid #1f3a6e; background: rgba(255,255,255,.92); color: #1f3a6e; border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; } body.inside #again { display: none; }
+  #opening, #keep { position: fixed; inset: 0; z-index: 32; display: grid; place-items: center; } #opening { background: linear-gradient(rgba(12,20,48,.2), rgba(12,20,48,.62)); } #keep { background: rgba(12,20,48,.72); } #opening[hidden], #keep[hidden] { display: none; }
+  #opening .sheet, #keep .sheet { background: #fffaf0; border: 3px solid #1f3a6e; border-radius: 18px; padding: 20px 26px 20px; width: min(620px, calc(100vw - 30px)); max-height: calc(100vh - 40px); overflow: auto; text-align: center; color: #1f3a6e; }
+  #opening .sheet { align-self: end; margin-bottom: 7vh; } #opening h2, #keep h2 { font-family: Georgia, serif; font-style: italic; font-size: 30px; margin: 0 0 10px; } #keep h2 { font-size: 24px; }
+  #opening p { font-size: 17px; line-height: 1.45; margin: 0 0 10px; } #opening small { display: block; margin-top: 12px; color: #5b6b8c; font-size: 13px; }
+  #opening button, #keep button { font: 700 16px "Helvetica Neue", Arial, sans-serif; border-radius: 999px; padding: 11px 30px; margin-top: 6px; cursor: pointer; border: 0; background: #1f3a6e; color: #fff; box-shadow: 0 4px 0 #0f2147; }
+  #keep .sheet { text-align: left; width: min(680px, calc(100vw - 30px)); } #keep h2, #keep .lead, #keep .foot { text-align: center; } #keep .lead { margin: 0 0 12px; color: #5b6b8c; }
+  #keep .pick { background: #fff6d8; border: 2px solid #d39a34; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; } #keep .pick b, #keep h3 { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #8a6a1a; margin: 0 0 3px; } #keep .pick strong { font-family: Georgia, serif; font-size: 18px; }
+  #keep h3 { color: #5b6b8c; margin: 4px 0 6px; } #keep .row { border-top: 1px solid rgba(31,58,110,.12); padding: 7px 0; font-size: 14px; line-height: 1.4; } #keep .row strong { font-family: Georgia, serif; font-size: 15px; } #keep .row em { color: #5b6b8c; font-style: normal; display: block; } #keep .foot { margin-top: 12px; }
   #theend { position: fixed; inset: 0; z-index: 30; background: rgba(12,20,48,.72); display: grid; place-items: center; } #theend[hidden] { display: none; }
   #theend .sheet { background: #fffaf0; border: 3px solid #1f3a6e; border-radius: 18px; padding: 14px 16px 16px; width: min(760px, calc(100vw - 30px)); text-align: center; color: #1f3a6e; }
   #theend canvas { position: static; inset: auto; width: 100%; height: auto; border-radius: 12px; display: block; } #theend h2 { font-family: Georgia, serif; font-style: italic; font-size: 24px; margin: 12px 0 6px; } #theend p { margin: 0 0 14px; font-size: 16px; line-height: 1.4; }
@@ -50,7 +59,7 @@
   #clues .bar { height: 9px; background: #eadfbe; border-radius: 5px; overflow: hidden; margin: 6px 0 4px; } #clues .bar i { display: block; height: 100%; background: #d39a34; border-radius: 5px; transition: width .6s; } #clues small { display: block; color: #5b6b8c; font-size: 12px; }
   body.inside #clues { display: none; } @media (max-width: 700px) { #clues { bottom: 64px; max-width: 200px; font-size: 12px; } }
 </style>
-<link rel="stylesheet" href="visit3d.css?v=11">
+<link rel="stylesheet" href="visit3d.css?v=12">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
@@ -62,7 +71,7 @@
 <div class="keys">Arrow keys or tap to walk · scroll or pinch to zoom</div>
 <div id="pack" hidden><span>Pack</span><span class="slot" data-id="experimentation"></span><span class="slot" data-id="systems"></span><span class="slot" data-id="resourcefulness"></span><span id="finds" hidden></span></div>
 <div id="carrying" hidden></div>
-<button id="again" hidden>Start over</button>
+<button id="again">Start over</button>
 <button id="act" hidden></button>
 <div id="talk" hidden><div class="who"></div><div class="text"></div><div class="choice" hidden><button id="tin">Come inside</button><button id="tno">Not now</button></div><div class="next">tap or press Enter</div></div>
 <div id="hail" hidden></div>
@@ -72,7 +81,9 @@
 <button id="tryit" hidden></button>
 <button id="stamps">Stamps 0 / 18</button>
 <div id="book" hidden><div class="sheet"></div></div>
-<div id="theend" hidden><div class="sheet"><canvas width="900" height="360"></canvas><h2></h2><p></p><button id="endagain"></button><button id="endstay"></button></div></div>
+<div id="opening" hidden><div class="sheet"><h2></h2><div class="lines"></div><button id="begin"></button><small></small></div></div>
+<div id="keep" hidden><div class="sheet"></div></div>
+<div id="theend" hidden><div class="sheet"><canvas width="900" height="360"></canvas><h2></h2><p></p><button id="endagain"></button><button id="endkeep"></button><button id="endstay"></button></div></div>
 <aside id="visit" hidden aria-label="Inside the building"></aside>
 <div id="toast"></div>
 <div id="fade"></div>
@@ -91,18 +102,18 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { HABITS, FINDS, FINDS_ALL, ERRANDS, ERRANDS_ALL, HUNT } from './js/content.js?v=21';
-import { buildWorkshopRoom } from './js/room3d.js?v=16';
-import { buildMillRoom } from './js/room_mill.js?v=16';
-import { buildForgeRoom } from './js/room_forge.js?v=16';
+import { HABITS, FINDS, FINDS_ALL, ERRANDS, ERRANDS_ALL, HUNT, OPENING, TAKE, KEEPSAKE } from './js/content.js?v=25';
+import { buildWorkshopRoom } from './js/room3d.js?v=17';
+import { buildMillRoom } from './js/room_mill.js?v=17';
+import { buildForgeRoom } from './js/room_forge.js?v=17';
 import { waterWheel } from './js/roomkit.js?v=9';
-import { openVisit3D, ICONS } from './js/visit3d.js?v=16';
+import { openVisit3D, ICONS } from './js/visit3d.js?v=17';
 import { SITES, openGround, FIELDS, TOUR } from './js/village.js?v=8';
 import { buildFields } from './js/fields.js?v=10';
 import { buildLife } from './js/life.js?v=8';
 import { makeMap } from './js/minimap.js?v=9';
 import { FILMS, FILM_SIZE } from './js/films.js?v=3';
-import { buildPlainRoom } from './js/room_plain.js?v=2';
+import { buildPlainRoom } from './js/room_plain.js?v=3';
 import { META } from './js/meta.js?v=2';
 import { buildLandscape } from './js/landscape.js?v=9';
 import { newHunt, enter as huntEnter, finish as huntFinish } from './js/hunt.js?v=2';
@@ -659,7 +670,7 @@ addEventListener('resize', resize); resize();
 const look = hero.position.clone(); let last = performance.now(), t = 0, frames = 0;
 function step(fixed) {                                     // tests pass a fixed time step; the game uses the clock
   const now = performance.now(), dt = typeof fixed === 'number' ? fixed : Math.min(0.05, (now - last) / 1000); last = now; t += dt; frames++;
-  if (busy || talk.lines) { keys.clear(); target = null; }
+  if (busy || talk.lines || introOn) { keys.clear(); target = null; }
   if (fly) {                                                 // free flight: the plane always moves forward, and you steer it
     fly.t += dt; let sx = 0, sy = 0, turn = 0; keys.forEach(k => { sx += DIR[k][0]; sy += DIR[k][1]; });
     const wrap = (d) => { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
@@ -804,7 +815,7 @@ function step(fixed) {                                     // tests pass a fixed
   const rm = cur.room, at = cur.group.position;
   const inDist = Math.max(panelOpen ? 15 : 23, (rm.width + 1.3) / (2 * half * camera.aspect * free));
   roomAt.set(at.x + rm.center[0] + (wide ? (1 - free) * inDist * half * camera.aspect : 0), 0, at.z + (wide ? 0.15 : 0.8 * inDist * half));   // on a phone the panel covers the lower half, so the room moves up
-  look.lerp(mode === 'in' ? roomAt : hero.position, Math.min(1, dt * 5));
+  look.lerp(introOn ? INTRO_AT : mode === 'in' ? roomAt : hero.position, Math.min(1, dt * (introOn ? 2 : 5)));
   zoom += (zoomGoal - zoom) * Math.min(1, dt * 6); inK += ((mode === 'in' ? 1 : 0) - inK) * Math.min(1, dt * 4);
   const ez = zoom * zoom * (3 - 2 * zoom), dOut = 48 - 39.5 * ez + flyK * 9, pOut = (60 - 48 * ez) * Math.PI / 180;   // far and steep, or close and low
   const dist = dOut + (inDist - dOut) * inK, pitch = pOut + (33 * Math.PI / 180 - pOut) * inK;
@@ -1013,7 +1024,8 @@ function meetSanta(pl, inside, stay = false) {
   if (inside && stay) { place(santa, film ? film.g.position.x : 0, -1.05); santa.rotation.y = 0; santaGo = -0.6; } else if (inside) { const rm = pl.room, sp = [[-1.0, 0.9], [1.0, 0.9], [-1.5, 0.8], [1.5, 0.8], [-0.6, 1.0]].find(q => !rm.blocked(q[0], q[1])) || [-1.0, 0.9]; place(santa, sp[0], sp[1]); } else santaDoor(pl);
   toast(HUNT.found(placeName(pl.id))); [0, 2, 4, 5, 7, 9, 12].forEach((nn, i) => setTimeout(() => ring(nn), 200 + i * 170));
   for (let k = 0; k < 26; k++) { const m = add(scene, ball(0.05), mat(0xffe08a, { emissive: 0xffc23a, emissiveIntensity: 4 }), santa.position.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.4, santa.position.z + (Math.random() - 0.5) * 1.6, { cast: false }); m.userData = { a: 1.2 + Math.random(), vy: 0.6 + Math.random() * 1.2 }; sparks3.push(m); }
-  if (inside) say('Santa', HUNT.santa); else say(pl.hab.villager, ['Hello, traveler. ' + HUNT.here], () => say('Santa', HUNT.santa, () => { saved.met[pl.id] = true; keep(); }));
+  const after = () => setTimeout(() => showKeep(KEEPSAKE.found, KEEPSAKE.foundLead), 500);   // a small something to take away, even for a player who stops here
+  if (inside) say('Santa', HUNT.santa, after); else say(pl.hab.villager, ['Hello, traveler. ' + HUNT.here], () => say('Santa', HUNT.santa, () => { saved.met[pl.id] = true; keep(); after(); }));
 }
 function talkTo(pl) {
   const h = pl.hab, e = ERRANDS[saved.errands], f = favor(pl);
@@ -1027,7 +1039,7 @@ function talkTo(pl) {
   if (h.about) lines.splice(1, 0, h.about);
   if (!pl.room) lines.push(h.closed); else if (!h.play && !done) lines.push(h.invite);                                                           // right after hello, the villager says what their habit is
   for (const other of places) if (other !== pl && saved[other.id] && h.notice && h.notice[other.id]) lines.push(h.notice[other.id]);     // neighbors notice what you have done elsewhere
-  if (!pl.room || done) { const c = clueFrom(pl); if (c) lines.push(c); }                              // a place you have visited tells you what it knows about Santa
+  if (!pl.room || done) { const c = clueFrom(pl); if (c) lines.push(c); } else if (!hunt.found && !hunt.visits.includes(pl.id)) lines.push(HUNT.tease);                              // a place you have visited tells you what it knows about Santa
   say(h.villager, lines, () => { saved.met[pl.id] = true; keep(); }, pl.room && (!done || (h.play && !saved.helped[pl.id])) ? pl : null);       // the invitation only shows while the habit is still to do
 }
 // a sled to ride
@@ -1035,6 +1047,7 @@ const sled3 = new THREE.Group(); sled3.position.copy(P(585, 705)); sled3.rotatio
 for (const k of [-1, 1]) { add(sled3, box(0.05, 0.05, 1.3, 0.02), M.red, k * 0.26, 0.04, 0); add(sled3, new THREE.TorusGeometry(0.14, 0.025, 6, 10, Math.PI / 2), M.red, k * 0.26, 0.18, 0.65, { rot: [0, -Math.PI / 2, -Math.PI / 2] }); for (const z of [-0.4, 0.3]) add(sled3, box(0.04, 0.18, 0.04, 0.01), M.woodDark, k * 0.26, 0.14, z); }
 for (let k = 0; k < 4; k++) add(sled3, box(0.13, 0.03, 1.0, 0.01), k % 2 ? M.wood : M.woodDark, -0.21 + k * 0.14, 0.25, -0.05);
 bake(sled3);
+let introOn = false; const INTRO_AT = new THREE.Vector3(3.0, 0, 14.6);   // the opening looks at Santa's dark sleigh
 let enterPush = 0, riding = false, rideObj = sled3, fly = null, flyK = 0, tiltK = 0, finale = null, ending = null; const SLEIGH_AT = [-12.5, -8.6];
 const endCurve = new THREE.CatmullRomCurve3([[-12.5, -8.6], [-5, -8.6], [6, -12], [22, -13], [36, -5], [42, 12], [34, 31], [14, 38], [-6, 30], [-14, 12], [-6, -6], [12, -16], [34, -26], [62, -44]].map(q => new THREE.Vector3(q[0], 0, q[1])), false, 'centripetal'); 
 function startFlight() { fadeThen(() => { const pl = fields.plane; fly = { t: 0, x: pl.position.x, z: pl.position.z, yaw: pl.rotation.y, turn: 0, speed: 0, h: 0, hGoal: 9, zoom: zoomGoal, land: null }; hero.visible = false; riding = false; target = null; setZoom(0.1); toast('Up you go. Left and right steer, up and down change height, or tap where you want to go. Press Land here to come down.'); }); }
@@ -1129,6 +1142,15 @@ function drawBook() {
   mk('p', '', n === 18 ? 'Every habit is alive in the village. Merry Christmas! Click anywhere to close.' : 'Visit a house and watch its lantern show to earn a stamp. Click anywhere to close.', el);
 }
 $('stamps').addEventListener('click', e => { e.stopPropagation(); drawBook(); $('book').hidden = false; }); $('book').addEventListener('click', () => { $('book').hidden = true; });
+function showKeep(title, lead) {
+  const el = document.querySelector('#keep .sheet'), mk = (tag, cls, text, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; parent.append(e); return e; }; el.innerHTML = '';
+  const met = places.filter(pl => saved[pl.id] || pl.id === hunt.santa), pickId = (hunt.santa && TAKE[hunt.santa]) ? hunt.santa : (met[0] && met[0].id);
+  mk('h2', '', title, el); mk('p', 'lead', lead, el);
+  if (pickId) { const pk = mk('div', 'pick', '', el); mk('b', '', KEEPSAKE.pick, pk); mk('strong', '', HABITS[pickId].name, pk); mk('div', '', TAKE[pickId][1], pk); }
+  mk('h3', '', `${KEEPSAKE.met} (${met.length} of 18)`, el);
+  for (const pl of met) { const r = mk('div', 'row', '', el); mk('strong', '', pl.hab.name + '. ', r); r.append(TAKE[pl.id][0]); mk('em', '', 'Try: ' + TAKE[pl.id][1], r); }
+  const f = mk('div', 'foot', '', el), b = mk('button', '', KEEPSAKE.go, f); b.addEventListener('click', () => { document.getElementById('keep').hidden = true; }); document.getElementById('keep').hidden = false;
+}
 function sleighReady() { const sl = fields.sleigh; fields.crew.visible = false; sl.visible = true; sl.position.set(SLEIGH_AT[0], 0, SLEIGH_AT[1]); sl.rotation.set(0, Math.PI / 2, 0); santa.visible = true; santa.position.set(SLEIGH_AT[0] + 0.4, 0, SLEIGH_AT[1] + 1.9); }   // parked at the east end of the airstrip, Santa beside it
 function startFinale() { saved.finished = true; keep(); finale = { t: 0 }; sleighReady(); showHunt(); lamps.forEach(g => { g.userData.on = true; }); toast(HUNT.ready); [0, 2, 4, 5, 7, 9, 11, 12].forEach((nn, i) => setTimeout(() => ring(nn), 300 + i * 190)); }
 function rideSleigh() { fadeThen(() => { ending = { t: 0, done: false }; fields.crew.visible = true; hero.visible = false; santa.visible = false; riding = false; target = null; setZoom(0.2); [0, 4, 7, 12, 16].forEach((nn, i) => setTimeout(() => ring(nn), 400 + i * 260)); }); }
@@ -1148,14 +1170,15 @@ function showEnd() {
     k.strokeStyle = '#e8dcc0'; k.lineWidth = 2; k.beginPath(); k.moveTo(x + 20, y - 22); k.lineTo(x + 16, y - 35); k.moveTo(x + 17, y - 30); k.lineTo(x + 11, y - 34); k.moveTo(x + 18, y - 27); k.lineTo(x + 23, y - 33); k.moveTo(x + 23, y - 22); k.lineTo(x + 25, y - 34); k.moveTo(x + 24, y - 29); k.lineTo(x + 30, y - 33); k.stroke();
     k.fillStyle = i === 2 ? '#ff3a2a' : '#2e2620'; k.beginPath(); k.arc(x + 31, y - 17, i === 2 ? 3.6 : 2.2, 0, 7); k.fill(); k.strokeStyle = '#c62f2a'; k.lineWidth = 2.4; k.beginPath(); k.moveTo(x + 12, y - 7); k.lineTo(x + 17, y - 1); k.stroke(); }
   k.strokeStyle = '#e2b23c'; k.lineWidth = 2; k.beginPath(); k.moveTo(14, 0); k.lineTo(135, -6); k.stroke(); k.restore();
-  el.querySelector('h2').textContent = HUNT.end.title; el.querySelector('p').textContent = HUNT.end.body; el.querySelector('#endagain').textContent = HUNT.end.again; el.querySelector('#endstay').textContent = HUNT.end.stay; el.hidden = false; saved.ended = true; keep();
+  el.querySelector('h2').textContent = HUNT.end.title; el.querySelector('p').textContent = HUNT.end.body; el.querySelector('#endagain').textContent = HUNT.end.again; el.querySelector('#endstay').textContent = HUNT.end.stay; el.querySelector('#endkeep').textContent = KEEPSAKE.button; el.hidden = false; saved.ended = true; keep();
 }
+document.getElementById('endkeep').addEventListener('click', () => showKeep(KEEPSAKE.end, KEEPSAKE.endLead));
 document.getElementById('endagain').addEventListener('click', () => { try { localStorage.removeItem(SAVE); } catch { /* nothing saved */ } location.reload(); });
 document.getElementById('endstay').addEventListener('click', () => { document.getElementById('theend').hidden = true; fadeThen(() => { ending = null; fields.sleigh.visible = false; hero.visible = true; hero.position.set(SLEIGH_AT[0], 0, SLEIGH_AT[1] + 2.2); look.copy(hero.position); setZoom(0.38); showHunt(); }); });
 function showDone() {
   showHunt();
   $('stamps').textContent = `Stamps ${places.filter(pl => saved[pl.id]).length} / 18` + (saved.fields.length ? ` \u00b7 Sights ${saved.fields.length} / ${FIELDS.length}` : '');
-  const got = places.filter(pl => saved[pl.id]), nf = saved.finds.length; $('pack').hidden = !got.length && !nf; $('again').hidden = !got.length && !nf && !saved.errands && !saved.carrying && !hunt.visits.length && !hunt.found;
+  const got = places.filter(pl => saved[pl.id]), nf = saved.finds.length; $('pack').hidden = !got.length && !nf; $('again').hidden = false;
   got.forEach(pl => { const slot = $('pack').querySelector(`[data-id="${pl.id}"]`); if (!slot) return; slot.classList.add('got'); slot.innerHTML = ICONS[pl.hab.keepsake.icon]; slot.title = pl.hab.keepsake.label; });
   $('finds').hidden = !nf; $('finds').textContent = `Finds ${nf} / ${FINDS.length}`; $('finds').title = FINDS.filter(f => saved.finds.includes(f.id)).map(f => f.label).join(', ');
 }
@@ -1213,12 +1236,18 @@ function playFilm() { if (!film) return; film.on = true; film.v.currentTime = 0;
 function stopFilm() { if (!film) return; film.on = false; film.v.pause(); filmBtn.textContent = '\u25b6 ' + film.label; if (music.out && music.on) music.out.gain.setTargetAtTime(0.5, music.ctx.currentTime, 0.4); 
   if (pendingSanta && mode === 'in') { const pl = pendingSanta; pendingSanta = null; setTimeout(() => { if (mode === 'in' && cur === pl) meetSanta(pl, true, !!pl.room.plain); }, 1000); } }
 filmBtn.addEventListener('click', e => { e.stopPropagation(); film && film.on ? stopFilm() : playFilm(); filmBtn.blur(); });
+// ---------- the opening: shown once, to a player who has not started ----------
+if (!saved.intro && !hunt.visits.length && !places.some(pl => saved[pl.id])) {
+  const op = document.getElementById('opening'); op.querySelector('h2').textContent = OPENING.title; OPENING.lines.forEach(l => { const q = document.createElement('p'); q.textContent = l; op.querySelector('.lines').append(q); });
+  op.querySelector('#begin').textContent = OPENING.go; op.querySelector('small').textContent = OPENING.hint; op.hidden = false; introOn = true; look.copy(INTRO_AT); setZoom(0.5);
+  op.querySelector('#begin').addEventListener('click', () => { op.hidden = true; introOn = false; saved.intro = true; keep(); setZoom(0.38); });
+}
 // ---------- village life, and the map ----------
 const life = buildLife({ THREE, scene, add, box, ball, mat, M, figure, places, OBST, blocked, hero });
 const vmap = makeMap({ places, hero, santa, hunt, marks: [{ name: 'Air taxi', obj: fields.plane, color: '#c62f2a' }, { name: 'Roadster', obj: fields.car, color: '#3f6aa8' }, { name: 'Sled', obj: sled3, color: '#7a5127' }, { name: 'Santa\u2019s sleigh', obj: fields.sleigh, color: '#d39a34', show: () => fields.sleigh.visible && !ending }], visited: (id) => !!saved[id], found: () => fields.list.filter(f => saved.fields.includes(f.id)), names: Object.fromEntries(places.map(pl => [pl.id, pl.hab.name])) });
-if (saved.finished && !saved.ended) sleighReady(); else if (hunt.found && hunt.santa && !saved.ended) { santa.visible = true; santaDoor(places.find(p => p.id === hunt.santa)); } else if (!hunt.visits.length) setTimeout(() => toast(HUNT.intro), 1200);
-$('again').addEventListener('click', () => { try { localStorage.removeItem(SAVE); } catch { /* nothing saved */ } location.reload(); });
-window.__t3 = { rideSleigh, sleighReady, ending: () => ending, mug, cocoa, landPlane, keys, fields, startFlight, startFinale, drawBook, flying: () => fly, film: () => film, playFilm, stopFilm, life, vmap, setLook, blocked, santaDoor, OBST, hunt, santa, wake, talkTo, land, KEEP_CLEAR, BLOCKS, stillCells, places, goInside, celebrate, lamps, state: () => ({ mode, busy, act: act && act.label, talking: !!talk.lines, visit: !!visit, at: cur.id }), music, deer, TUNES, NOTE, hero, frames: () => frames, step, setZoom, startGesture, idle, sign, nextLine, leaveTalk, talk: () => ({ i: talk.i, n: talk.lines && talk.lines.length, offer: !!talk.offer }), finds, sled3, saved, ride: () => riding, renderer, scene, composer, sun, ao: () => aoPass, pace: () => ({ activeFor: Math.round(activeUntil - performance.now()), quality, drawn, skipped }), setQuality, quality: () => quality, POOL, SPOTS,
+if (saved.finished && !saved.ended) sleighReady(); else if (hunt.found && hunt.santa && !saved.ended) { santa.visible = true; santaDoor(places.find(p => p.id === hunt.santa)); } else if (!hunt.visits.length && saved.intro) setTimeout(() => toast(HUNT.intro), 1200);
+$('again').addEventListener('click', (e) => { e.stopPropagation(); if (!confirm('Start a new game? This clears your stamps, your sights and your Santa clues.')) return; try { localStorage.removeItem(SAVE); } catch { /* nothing saved */ } location.reload(); });
+window.__t3 = { showKeep, intro: () => introOn, rideSleigh, sleighReady, ending: () => ending, mug, cocoa, landPlane, keys, fields, startFlight, startFinale, drawBook, flying: () => fly, film: () => film, playFilm, stopFilm, life, vmap, setLook, blocked, santaDoor, OBST, hunt, santa, wake, talkTo, land, KEEP_CLEAR, BLOCKS, stillCells, places, goInside, celebrate, lamps, state: () => ({ mode, busy, act: act && act.label, talking: !!talk.lines, visit: !!visit, at: cur.id }), music, deer, TUNES, NOTE, hero, frames: () => frames, step, setZoom, startGesture, idle, sign, nextLine, leaveTalk, talk: () => ({ i: talk.i, n: talk.lines && talk.lines.length, offer: !!talk.offer }), finds, sled3, saved, ride: () => riding, renderer, scene, composer, sun, ao: () => aoPass, pace: () => ({ activeFor: Math.round(activeUntil - performance.now()), quality, drawn, skipped }), setQuality, quality: () => quality, POOL, SPOTS,
   probe(n = 40) {                                          // how much work one frame is: pieces drawn, triangles, lights, and time
     const gl = renderer.getContext(), info = renderer.info; info.autoReset = false; info.reset(); step(1 / 30); const calls = info.render.calls, tris = info.render.triangles; info.autoReset = true;
     let lights = 0, meshes = 0; scene.traverseVisible(o => { if (o.isLight) lights++; if (o.isMesh) meshes++; });
