@@ -1238,6 +1238,14 @@ const heroHead = hero.userData.head, brimHat = heroHead.children.filter(o => o.m
 add(knitCap, ball(0.29), heroMat.hat, 0, 0.3, 0, { scale: [1, 0.82, 1] }); add(knitCap, cyl(0.297, 0.297, 0.1, 22), M.white, 0, 0.3, 0); add(knitCap, ball(0.09), M.white, 0, 0.58, 0);
 { const hair = mat(0x3a2414); add(furHat, cyl(0.3, 0.3, 0.2, 22), heroMat.hat, 0, 0.43, 0); add(furHat, cyl(0.312, 0.312, 0.1, 22), M.white, 0, 0.34, 0); for (const k of [-1, 1]) add(furHat, ball(0.1), M.white, k * 0.27, 0.17, 0, { scale: [0.6, 1.25, 0.9] });
   add(furHat, ball(0.12), hair, 0, 0.12, -0.25, { scale: [1.5, 1.4, 0.8] }); add(furHat, ball(0.075), hair, 0, -0.1, -0.3, { scale: [1, 1.9, 0.9] }); }
+// a faint star stitched on top of the traveler's hat, so you can pick yourself out among the villagers
+{
+  const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.42 : 1, a2 = i * Math.PI / 5; if (i) sh.lineTo(Math.sin(a2) * r, Math.cos(a2) * r); else sh.moveTo(Math.sin(a2) * r, Math.cos(a2) * r); }
+  const starGeo = new THREE.ShapeGeometry(sh), starMat = new THREE.MeshStandardMaterial({ color: 0xfff1c4, transparent: true, opacity: 0.2, depthWrite: false, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const star = (size, y, z, tilt) => { const m = new THREE.Mesh(starGeo, starMat); m.scale.setScalar(size); m.position.set(0, y, z); m.rotation.x = -Math.PI / 2 + tilt; return m; };
+  const s0 = star(0.15, 0.645, 0, 0); heroHead.add(s0); brimHat.push(s0);
+  knitCap.add(star(0.11, 0.485, 0.2, 0.8)); furHat.add(star(0.2, 0.535, 0, 0));
+}
 const LOOKS = [{ name: 'Blue coat and brown hat', coat: C.coat, hat: C.hat, skin: C.skin, scarf: 0xc62f2a }, { name: 'Green coat and red knit cap', coat: 0x3f7a55, hat: 0xc8442f, skin: 0x9a6a44, scarf: 0xe8dcc0 }, { name: 'Plum coat and fur hat', coat: 0x7a4a8f, hat: 0x6a4630, skin: 0xe2b48c, scarf: 0xe2b23c }];
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 function setLook(i) {
@@ -1295,13 +1303,10 @@ const gArrow = new THREE.Group(), gDoor = new THREE.Group();
   const tip = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.65, 14), guideMat); tip.rotation.x = Math.PI; tip.renderOrder = 30; gDoor.add(spot, tip); gDoor.userData.tip = tip; gDoor.userData.spot = spot;
   gArrow.visible = gDoor.visible = false; scene.add(gArrow, gDoor);
 }
-// the traveler stands in a soft blue ring, so you can always pick yourself out among the villagers
-const heroRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.6, 40), new THREE.MeshBasicMaterial({ color: 0x2f8fff, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
-heroRing.rotation.x = -Math.PI / 2; heroRing.position.y = 0.06; hero.add(heroRing);
 function guideSay(t) { if (guide.text === t) return; guide.text = t; guideEl.textContent = t; guideEl.hidden = !t; document.body.classList.toggle('guiding', !!t); }
 function endGuide() { guide.on = false; saved.guided = true; keep(); guideSay(''); gArrow.visible = gDoor.visible = false; }
 function updateGuide(dt) {
-  guide.t += dt; heroRing.visible = !riding; heroRing.material.opacity = 0.8 + 0.15 * Math.sin(guide.t * 3);
+  guide.t += dt;
   if (!guide.on) return;
   const touch = matchMedia('(pointer: coarse)').matches, n = places.filter(pl => saved[pl.id]).length, hx = hero.position.x, hz = hero.position.z;
   const quiet = busy || !!talk.lines || !!fly || !!ending || introOn || panelOpen;
