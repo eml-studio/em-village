@@ -243,9 +243,22 @@ function roof(parent, w, h, d, x, y, z, alongX = false) {
 }
 
 // ---------- the buildings: detailed models built in Blender (tools/build_workshop.py, build_mill.py, build_forge.py) ----------
+// The models are big files. They are fetched a few at a time, the house nearest the traveler first, so on a slow
+// connection the first houses you walk to are the first to appear. A fetch that fails is tried again, so no house stays missing.
+const modelQueue = [], modelSpot = new THREE.Vector3(); let modelsBusy = 0, modelNear = null;
+function fetchModel(g, file, done) { modelQueue.push({ g, file, done, tries: 0 }); setTimeout(pumpModels, 0); }
+function pumpModels() {
+  while (modelsBusy < 3 && modelQueue.length) {
+    const from = modelNear ? modelNear() : null; let best = 0, bd = Infinity;
+    if (from) modelQueue.forEach((j, i) => { const d = j.g.getWorldPosition(modelSpot).distanceToSquared(from) + j.tries * 1e6; if (d < bd) { bd = d; best = i; } });
+    const job = modelQueue.splice(best, 1)[0]; modelsBusy++;
+    new GLTFLoader().load(job.file, (gltf) => { modelsBusy--; job.done(gltf); pumpModels(); },
+      undefined, () => { modelsBusy--; job.tries++; setTimeout(() => { modelQueue.push(job); pumpModels(); }, Math.min(8000, 1000 * job.tries)); });
+  }
+}
 function building(file, doorLight) {
   const g = new THREE.Group(); g.userData.mats = {};
-  new GLTFLoader().load(file, (gltf) => {
+  fetchModel(g, file, (gltf) => {
     gltf.scene.traverse(o => {
       if (!o.isMesh) return;
       const n = o.material.name; o.receiveShadow = true; o.castShadow = !/^(glass|ice|glow|ember)/.test(n); g.userData.mats[n] = o.material;
@@ -561,7 +574,7 @@ const santa = figure(M.red, M.red, false); santa.visible = false; folk.push(sant
 { const sh = santa.userData.head, sb = santa.userData.body;                              // white beard, fur trim, a bobble on the hat, a black belt
   add(sh, ball(0.2), M.white, 0, 0.07, 0.15, { scale: [1.15, 1.05, 0.75] }); add(sh, cyl(0.395, 0.395, 0.08, 22), M.white, 0, 0.4, 0); add(sh, ball(0.09), M.white, 0, 0.7, 0);
   add(sb, cyl(0.275, 0.275, 0.08, 20), M.ink, 0, 0.58, 0); add(sb, box(0.12, 0.1, 0.04, 0.01), M.goldShiny, 0, 0.58, 0.27); santa.scale.setScalar(1.12); }
-const hero = figure(M.coat, M.hat, true); hero.position.copy(P(470, 640));
+const hero = figure(M.coat, M.hat, true); hero.position.copy(P(470, 640)); modelNear = () => hero.position;
 add(hero.userData.body, new THREE.TorusGeometry(0.2, 0.07, 8, 18), M.red, 0, 1.0, 0, { rot: [Math.PI / 2, 0, 0] }); add(hero.userData.body, box(0.11, 0.3, 0.06, 0.02), M.red, 0.13, 0.85, 0.22, { rot: [0, 0, -0.15] });   // scarf
 // Christmas in the River corner
 const xtree = christmasTree(40, 42.5);   // the great tree stands in the south-east, between the bell tower and the commons, in front of neither
